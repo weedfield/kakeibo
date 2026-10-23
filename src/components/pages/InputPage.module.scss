@@ -44,6 +44,64 @@
 .amountLabel { font-size: 0.875rem; color: var(--stone-500); margin-bottom: 0.5rem; }
 .amountValue { font-size: 2.25rem; font-weight: 700; }
 
+.addItemBtn {
+  margin-top: 0.75rem;
+  width: 100%;
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--stone-600);
+  border: 1px dashed var(--stone-300);
+  border-radius: var(--radius);
+  transition: background-color 0.1s, border-color 0.1s;
+
+  &:hover:not(:disabled)  { background-color: var(--stone-50); border-color: var(--stone-400); }
+  &:active:not(:disabled) { background-color: var(--stone-100); }
+  &:disabled { opacity: 0.4; cursor: default; }
+}
+
+.itemList {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--stone-200);
+}
+
+.itemRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0;
+  font-size: 1rem;
+  color: var(--stone-700);
+}
+
+.itemRemove {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--stone-400);
+  border-radius: var(--radius-full);
+
+  &:hover  { color: var(--expense); background-color: var(--expense-light); }
+}
+
+.itemTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--stone-200);
+  font-weight: 700;
+
+  span:first-child { font-size: 0.8125rem; font-weight: 600; color: var(--stone-500); }
+  span:last-child  { font-size: 1.25rem; }
+}
+
 // フィールド
 .fieldLabel {
   font-size: 0.875rem;

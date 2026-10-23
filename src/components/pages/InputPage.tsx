@@ -18,6 +18,7 @@ interface InputPageProps {
 export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
   const [kind, setKind] = useState<InputKind>('expense');
   const [amount, setAmount] = useState('');
+  const [lineItems, setLineItems] = useState<number[]>([]);
   const [date, setDate] = useState(getTodayString());
   const [memo, setMemo] = useState('');
 
@@ -44,6 +45,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     if (!editingTxn) return;
     setKind(editingTxn.kind);
     setAmount(String(editingTxn.amount));
+    setLineItems([]);
     setDate(editingTxn.date);
     setMemo(editingTxn.memo);
     if (editingTxn.kind === 'expense') {
@@ -59,8 +61,22 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     }
   }, [editingTxn]);
 
+  const currentNum = parseInt(amount) || 0;
+  const totalAmount = lineItems.reduce((s, n) => s + n, 0) + currentNum;
+
+  const addLineItem = () => {
+    if (currentNum <= 0) return;
+    setLineItems([...lineItems, currentNum]);
+    setAmount('');
+  };
+
+  const removeLineItem = (idx: number) => {
+    setLineItems(lineItems.filter((_, i) => i !== idx));
+  };
+
   const resetForm = () => {
     setAmount('');
+    setLineItems([]);
     setMemo('');
     setDate(getTodayString());
     setSelectedMethodId('');
@@ -73,7 +89,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
   };
 
   const handleSave = async () => {
-    const amountNum = parseInt(amount);
+    const amountNum = totalAmount;
     if (isNaN(amountNum) || amountNum <= 0) return;
 
     const isEditing = !!editingTxn;
@@ -143,13 +159,12 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
   };
 
   const getDeductionPreview = () => {
-    if (kind !== 'expense' || !selectedMethodId || !amount) return null;
+    if (kind !== 'expense' || !selectedMethodId || totalAmount <= 0) return null;
     const method = methods.find((m) => m.id === selectedMethodId);
     if (!method) return null;
     const primaryFund = funds.find((f) => f.id === method.primaryFundId);
     if (!primaryFund) return null;
-    const amountNum = parseInt(amount);
-    if (isNaN(amountNum)) return null;
+    const amountNum = totalAmount;
     const txnsForBalance = editingTxn
       ? transactions.filter((t) => t.id !== editingTxn.id)
       : transactions;
@@ -180,7 +195,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     : [];
 
   const canSave =
-    amount &&
+    totalAmount > 0 &&
     date &&
     ((kind === 'expense' && selectedMethodId && selectedCategoryId) ||
       (kind === 'income' && selectedFundId && selectedIncomeCategoryId) ||
@@ -213,9 +228,38 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
 
         <div className={styles.amountCard}>
           <p className={styles.amountLabel}>金額</p>
-          <p className={styles.amountValue}>
-            ¥{amount ? formatCurrency(parseInt(amount) || 0) : '0'}
-          </p>
+          <p className={styles.amountValue}>¥{formatCurrency(currentNum)}</p>
+
+          <button
+            type="button"
+            className={styles.addItemBtn}
+            onClick={addLineItem}
+            disabled={currentNum <= 0}
+          >
+            ＋ 明細を追加
+          </button>
+
+          {lineItems.length > 0 && (
+            <div className={styles.itemList}>
+              {lineItems.map((n, i) => (
+                <div key={i} className={styles.itemRow}>
+                  <span>¥{formatCurrency(n)}</span>
+                  <button
+                    type="button"
+                    className={styles.itemRemove}
+                    onClick={() => removeLineItem(i)}
+                    aria-label="削除"
+                  >
+                    ×
+                  </button>
+                </div>
+              ))}
+              <div className={styles.itemTotal}>
+                <span>合計{currentNum > 0 ? '（入力中を含む）' : ''}</span>
+                <span>¥{formatCurrency(totalAmount)}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         <NumberPad value={amount} onChange={setAmount} />
