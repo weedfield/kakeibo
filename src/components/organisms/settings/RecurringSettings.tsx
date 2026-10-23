@@ -38,13 +38,13 @@ export function RecurringSettings() {
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
-    const [itemsData, fundsData, methodsData, catsData] = await Promise.all([
+    const [itemsData, fundsData, methodsData, categoriesData] = await Promise.all([
       getAllRecurringTxns(), getAllFunds(), getAllPaymentMethods(), getAllCategories(),
     ]);
     setItems(itemsData.sort((a, b) => a.dayOfMonth - b.dayOfMonth));
     setFunds(fundsData);
     setMethods(methodsData);
-    setCategories(catsData);
+    setCategories(categoriesData);
   };
 
   const resetForm = () => {
@@ -124,9 +124,9 @@ export function RecurringSettings() {
 
   const KIND_LABEL: Record<RecurringKind, string> = { expense: '支出', income: '収入', transfer: '振替' };
   const KIND_STYLE: Record<RecurringKind, string> = { expense: styles.kindExpense, income: styles.kindIncome, transfer: styles.kindTransfer };
-  const expenseCats = categories.filter(c => c.type === 'expense' && !c.parentId);
-  const incomeCats = categories.filter(c => c.type === 'income' && !c.parentId);
-  const subCats = categoryId ? categories.filter(c => c.parentId === categoryId) : [];
+  const expenseCategories = categories.filter(c => c.type === 'expense' && !c.parentId);
+  const incomeCategories = categories.filter(c => c.type === 'income' && !c.parentId);
+  const subCategories = categoryId ? categories.filter(c => c.parentId === categoryId) : [];
 
   const canAdd = label.trim() && amount && isDayValid(dayOfMonth) &&
     (kind === 'expense' ? methodId && categoryId :
@@ -206,15 +206,15 @@ export function RecurringSettings() {
                 <label className={styles.fieldLabel}>カテゴリ</label>
                 <select value={categoryId} onChange={e => { setCategoryId(e.target.value); setSubId(''); }} className={styles.select}>
                   <option value="">選択</option>
-                  {expenseCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {expenseCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
-              {subCats.length > 0 && (
+              {subCategories.length > 0 && (
                 <div>
                   <label className={styles.fieldLabel}>小分類（任意）</label>
                   <select value={subId} onChange={e => setSubId(e.target.value)} className={styles.select}>
                     <option value="">なし</option>
-                    {subCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    {subCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
               )}
@@ -234,7 +234,7 @@ export function RecurringSettings() {
                 <label className={styles.fieldLabel}>カテゴリ</label>
                 <select value={incomeCategoryId} onChange={e => setIncomeCategoryId(e.target.value)} className={styles.select}>
                   <option value="">選択</option>
-                  {incomeCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  {incomeCategories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </div>
             </>

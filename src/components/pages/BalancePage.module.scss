@@ -104,6 +104,11 @@
   & + & { border-top: 1px solid var(--stone-100); }
 }
 
+.budgetRowSub {
+  padding-left: 1.75rem;
+  .rowLabel { color: var(--stone-500); font-size: 0.875rem; }
+}
+
 .budgetRowHeader {
   display: flex;
   justify-content: space-between;

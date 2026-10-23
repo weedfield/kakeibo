@@ -374,6 +374,9 @@
   & + & { border-top: 1px solid var(--stone-100); }
 }
 
+.budgetRowSub { padding-left: 2rem; }
+.rowNameSub { color: var(--stone-600); font-size: 0.9375rem; }
+
 .budgetInputWrap { display: flex; align-items: center; gap: 0.25rem; }
 .budgetYen { font-size: 0.875rem; color: var(--stone-500); }
 

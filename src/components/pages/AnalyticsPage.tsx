@@ -51,10 +51,10 @@ export function AnalyticsPage() {
   const [month, setMonth] = useState(now.getMonth() + 1);
   const [viewMode, setViewMode] = useState<ViewMode>('monthly');
   const [categoryViewType, setCategoryViewType] = useState<'income' | 'expense'>('expense');
-  const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set());
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
 
-  const toggleCat = (id: string) => {
-    setExpandedCats(prev => {
+  const toggleCategory = (id: string) => {
+    setExpandedCategories(prev => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
@@ -105,32 +105,32 @@ export function AnalyticsPage() {
       };
     });
 
-  const incomeByCat = calculateIncomeByCategory(transactions, start, end);
-  const expenseByCat = calculateExpenseByCategory(transactions, start, end);
+  const incomeByCategory = calculateIncomeByCategory(transactions, start, end);
+  const expenseByCategory = calculateExpenseByCategory(transactions, start, end);
   const expenseByMethod = calculateExpenseByMethod(transactions, start, end);
 
-  const renderCategoryBars = (dataMap: Map<string, number>, catType: 'income' | 'expense') => {
-    const parentCats = categories.filter(c => c.type === catType && !c.parentId);
+  const renderCategoryBars = (dataMap: Map<string, number>, categoryType: 'income' | 'expense') => {
+    const parentCategories = categories.filter(c => c.type === categoryType && !c.parentId);
     const total = Array.from(dataMap.values()).reduce((s, v) => s + v, 0);
 
     if (total === 0) {
       return <p className={styles.noData}>データなし</p>;
     }
 
-    const parentAmounts = parentCats
-      .map(cat => {
-        const children = categories.filter(c => c.parentId === cat.id);
-        const direct = dataMap.get(cat.id) || 0;
+    const parentAmounts = parentCategories
+      .map(category => {
+        const children = categories.filter(c => c.parentId === category.id);
+        const direct = dataMap.get(category.id) || 0;
         const childTotal = children.reduce((s, c) => s + (dataMap.get(c.id) || 0), 0);
-        return { cat, amount: direct + childTotal };
+        return { category, amount: direct + childTotal };
       })
       .filter(({ amount }) => amount > 0)
       .sort((a, b) => b.amount - a.amount);
 
     const max = Math.max(...parentAmounts.map(({ amount }) => amount));
-    const palette = catType === 'income' ? INCOME_COLORS : EXPENSE_COLORS;
-    const pieItems: PieItem[] = parentAmounts.map(({ cat, amount }, i) => ({
-      label: cat.name,
+    const palette = categoryType === 'income' ? INCOME_COLORS : EXPENSE_COLORS;
+    const pieItems: PieItem[] = parentAmounts.map(({ category, amount }, i) => ({
+      label: category.name,
       amount,
       color: palette[i % palette.length],
     }));
@@ -150,21 +150,21 @@ export function AnalyticsPage() {
         </div>
 
         <div className={styles.barSection}>
-          {parentAmounts.map(({ cat, amount }, i) => {
+          {parentAmounts.map(({ category, amount }, i) => {
             const color = palette[i % palette.length];
-            const isOpen = expandedCats.has(cat.id);
-            const childIds = categories.filter(c => c.parentId === cat.id).map(c => c.id);
-            const catTxns = transactions
+            const isOpen = expandedCategories.has(category.id);
+            const childIds = categories.filter(c => c.parentId === category.id).map(c => c.id);
+            const categoryTxns = transactions
               .filter(txn => {
                 if (txn.date < start || txn.date > end) return false;
-                if (catType === 'income') return txn.kind === 'income' && txn.categoryId === cat.id;
-                return txn.kind === 'expense' && (txn.categoryId === cat.id || childIds.includes(txn.categoryId));
+                if (categoryType === 'income') return txn.kind === 'income' && txn.categoryId === category.id;
+                return txn.kind === 'expense' && (txn.categoryId === category.id || childIds.includes(txn.categoryId));
               })
               .sort((a, b) => b.date.localeCompare(a.date));
             return (
-              <div key={cat.id} className={styles.barRow}>
-                <button className={styles.barHeader} onClick={() => toggleCat(cat.id)}>
-                  <span className={styles.barName}>{cat.name}</span>
+              <div key={category.id} className={styles.barRow}>
+                <button className={styles.barHeader} onClick={() => toggleCategory(category.id)}>
+                  <span className={styles.barName}>{category.name}</span>
                   <span className={styles.barValueRow}>
                     <span className={styles.barValue}>
                       ¥{formatCurrency(amount)}
@@ -180,15 +180,15 @@ export function AnalyticsPage() {
                 </div>
                 {isOpen && (
                   <div className={styles.accordion}>
-                    {catTxns.length === 0 ? (
+                    {categoryTxns.length === 0 ? (
                       <p className={styles.accordionEmpty}>取引なし</p>
-                    ) : catTxns.map(txn => {
+                    ) : categoryTxns.map(txn => {
                       const [, mm, dd] = txn.date.split('-');
-                      const subCat = txn.kind === 'expense' && txn.subId
+                      const subCategory = txn.kind === 'expense' && txn.subId
                         ? categories.find(c => c.id === txn.subId)
                         : null;
-                      const label = subCat ? subCat.name : (txn.memo || '─');
-                      const sub = subCat && txn.memo ? txn.memo : null;
+                      const label = subCategory ? subCategory.name : (txn.memo || '─');
+                      const sub = subCategory && txn.memo ? txn.memo : null;
                       return (
                         <div key={txn.id} className={styles.accordionRow}>
                           <span className={styles.accordionDate}>{parseInt(mm)}月{parseInt(dd)}日</span>
@@ -196,7 +196,7 @@ export function AnalyticsPage() {
                             {label}
                             {sub && <span className={styles.accordionMemo}>{sub}</span>}
                           </span>
-                          <span className={`${styles.accordionAmount} ${catType === 'income' ? styles.income : styles.expense}`}>
+                          <span className={`${styles.accordionAmount} ${categoryType === 'income' ? styles.income : styles.expense}`}>
                             ¥{formatCurrency(txn.amount)}
                           </span>
                         </div>
@@ -362,12 +362,12 @@ export function AnalyticsPage() {
 
         {viewMode === 'category' && (
           <>
-            <div className={styles.catTypeToggle}>
+            <div className={styles.categoryTypeToggle}>
               {(['expense', 'income'] as const).map(type => (
                 <button
                   key={type}
                   onClick={() => setCategoryViewType(type)}
-                  className={`${styles.catTypeBtn} ${
+                  className={`${styles.categoryTypeBtn} ${
                     categoryViewType === type
                       ? type === 'expense' ? styles.activeExpense : styles.activeIncome
                       : ''
@@ -377,10 +377,10 @@ export function AnalyticsPage() {
                 </button>
               ))}
             </div>
-            <div className={styles.catCard}>
+            <div className={styles.categoryCard}>
               {categoryViewType === 'expense'
-                ? renderCategoryBars(expenseByCat, 'expense')
-                : renderCategoryBars(incomeByCat, 'income')}
+                ? renderCategoryBars(expenseByCategory, 'expense')
+                : renderCategoryBars(incomeByCategory, 'income')}
             </div>
           </>
         )}
@@ -420,7 +420,7 @@ export function AnalyticsPage() {
         )}
 
         {viewMode === 'method' && (
-          <div className={styles.catCard}>
+          <div className={styles.categoryCard}>
             {renderMethodBars()}
           </div>
         )}

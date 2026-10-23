@@ -139,9 +139,9 @@
 .tdMuted   { color: var(--stone-300); }
 
 // カテゴリ別
-.catTypeToggle { display: flex; gap: 0.5rem; }
+.categoryTypeToggle { display: flex; gap: 0.5rem; }
 
-.catTypeBtn {
+.categoryTypeBtn {
   flex: 1;
   padding: 0.5rem;
   border-radius: var(--radius);
@@ -155,7 +155,7 @@
   &.activeIncome  { background: var(--income);  color: #fff; }
 }
 
-.catCard {
+.categoryCard {
   background: #fff;
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);

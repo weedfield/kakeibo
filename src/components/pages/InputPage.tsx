@@ -187,6 +187,26 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     );
   };
 
+  const renderBudgetHint = (categoryId: string, bySub: boolean) => {
+    const budget = budgets.find(b => b.categoryId === categoryId);
+    if (!budget) return null;
+    const { start, end } = getCurrentMonthRange();
+    const spent = transactions
+      .filter(t => t.kind === 'expense' && t.date >= start && t.date <= end
+        && (bySub ? t.subId === categoryId : t.categoryId === categoryId))
+      .reduce((s, t) => s + t.amount, 0);
+    const remaining = budget.amount - spent;
+    const isOver = remaining < 0;
+    const label = bySub ? '小分類の残り予算' : '今月の残り予算';
+    return (
+      <p className={`${styles.budgetHint} ${isOver ? styles.budgetHintOver : ''}`}>
+        {label}：{isOver
+          ? `¥${formatCurrency(Math.abs(remaining))} オーバー`
+          : `¥${formatCurrency(remaining)} / ¥${formatCurrency(budget.amount)}`}
+      </p>
+    );
+  };
+
   const activeCategories = categories.filter(c => !c.archived);
   const expenseCategories = activeCategories.filter((c) => c.type === 'expense' && !c.parentId);
   const incomeCategories = activeCategories.filter((c) => c.type === 'income');
@@ -285,32 +305,16 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
             <div>
               <label className={styles.fieldLabel}>カテゴリ</label>
               <div className={styles.chips}>
-                {expenseCategories.map((cat) => (
+                {expenseCategories.map((category) => (
                   <Chip
-                    key={cat.id}
-                    label={cat.name}
-                    selected={selectedCategoryId === cat.id}
-                    onClick={() => { setSelectedCategoryId(cat.id); setSelectedSubId(''); }}
+                    key={category.id}
+                    label={category.name}
+                    selected={selectedCategoryId === category.id}
+                    onClick={() => { setSelectedCategoryId(category.id); setSelectedSubId(''); }}
                   />
                 ))}
               </div>
-              {selectedCategoryId && (() => {
-                const budget = budgets.find(b => b.categoryId === selectedCategoryId);
-                if (!budget) return null;
-                const { start, end } = getCurrentMonthRange();
-                const spent = transactions
-                  .filter(t => t.kind === 'expense' && t.categoryId === selectedCategoryId && t.date >= start && t.date <= end)
-                  .reduce((s, t) => s + t.amount, 0);
-                const remaining = budget.amount - spent;
-                const isOver = remaining < 0;
-                return (
-                  <p className={`${styles.budgetHint} ${isOver ? styles.budgetHintOver : ''}`}>
-                    今月の残り予算：{isOver
-                      ? `¥${formatCurrency(Math.abs(remaining))} オーバー`
-                      : `¥${formatCurrency(remaining)} / ¥${formatCurrency(budget.amount)}`}
-                  </p>
-                );
-              })()}
+              {selectedCategoryId && renderBudgetHint(selectedCategoryId, false)}
             </div>
 
             {subcategories.length > 0 && (
@@ -326,6 +330,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
                     />
                   ))}
                 </div>
+                {selectedSubId && renderBudgetHint(selectedSubId, true)}
               </div>
             )}
           </>
@@ -350,12 +355,12 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
             <div>
               <label className={styles.fieldLabel}>カテゴリ</label>
               <div className={styles.chips}>
-                {incomeCategories.map((cat) => (
+                {incomeCategories.map((category) => (
                   <Chip
-                    key={cat.id}
-                    label={cat.name}
-                    selected={selectedIncomeCategoryId === cat.id}
-                    onClick={() => setSelectedIncomeCategoryId(cat.id)}
+                    key={category.id}
+                    label={category.name}
+                    selected={selectedIncomeCategoryId === category.id}
+                    onClick={() => setSelectedIncomeCategoryId(category.id)}
                   />
                 ))}
               </div>

@@ -34,17 +34,17 @@ const sorted = (items: Category[]) =>
 // ─── Sortable行コンポーネント ────────────────────────────────
 
 interface ParentRowProps {
-  cat: Category;
+  category: Category;
   hasChildren: boolean;
   isExpanded: boolean;
-  onEdit: (cat: Category) => void;
+  onEdit: (category: Category) => void;
   onToggle: () => void;
   children?: React.ReactNode;
 }
 
-function SortableParentRow({ cat, hasChildren, isExpanded, onEdit, onToggle, children }: ParentRowProps) {
+function SortableParentRow({ category, hasChildren, isExpanded, onEdit, onToggle, children }: ParentRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: cat.id });
+    useSortable({ id: category.id });
 
   return (
     <div
@@ -53,8 +53,8 @@ function SortableParentRow({ cat, hasChildren, isExpanded, onEdit, onToggle, chi
     >
       <div className={styles.row}>
         <button className={styles.dragHandleBtn} {...attributes} {...listeners}>⠿</button>
-        <button className={styles.rowContent} onClick={() => onEdit(cat)}>
-          <span className={styles.rowName}>{cat.name}</span>
+        <button className={styles.rowContent} onClick={() => onEdit(category)}>
+          <span className={styles.rowName}>{category.name}</span>
         </button>
         {hasChildren ? (
           <button className={styles.chevronBtn} onClick={onToggle}>
@@ -70,13 +70,13 @@ function SortableParentRow({ cat, hasChildren, isExpanded, onEdit, onToggle, chi
 }
 
 interface ChildRowProps {
-  cat: Category;
-  onEdit: (cat: Category) => void;
+  category: Category;
+  onEdit: (category: Category) => void;
 }
 
-function SortableChildRow({ cat, onEdit }: ChildRowProps) {
+function SortableChildRow({ category, onEdit }: ChildRowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: cat.id });
+    useSortable({ id: category.id });
 
   return (
     <div
@@ -85,8 +85,8 @@ function SortableChildRow({ cat, onEdit }: ChildRowProps) {
     >
       <div className={styles.childRow}>
         <button className={styles.dragHandleBtn} {...attributes} {...listeners}>⠿</button>
-        <button className={styles.rowContent} onClick={() => onEdit(cat)}>
-          <span className={styles.childName}>{cat.name}</span>
+        <button className={styles.rowContent} onClick={() => onEdit(category)}>
+          <span className={styles.childName}>{category.name}</span>
         </button>
       </div>
     </div>
@@ -101,7 +101,7 @@ export function CategoriesSettings() {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [editingCat, setEditingCat] = useState<Category | null>(null);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [name, setName] = useState('');
   const [categoryType, setCategoryType] = useState<CategoryType>('expense');
   const [parentId, setParentId] = useState<string | null>(null);
@@ -117,7 +117,7 @@ export function CategoriesSettings() {
   const loadData = async () => setCategories(await getAllCategories());
 
   const active = categories.filter(c => !c.archived);
-  const parentCats = sorted(active.filter(c => c.type === viewType && !c.parentId));
+  const parentCategories = sorted(active.filter(c => c.type === viewType && !c.parentId));
   const childrenOf = (pid: string) => sorted(active.filter(c => c.parentId === pid));
 
   // ─── ドラッグ ───
@@ -128,13 +128,13 @@ export function CategoriesSettings() {
     setActiveId(null);
     if (!over || active.id === over.id) return;
 
-    const isParentDrag = parentCats.some(c => c.id === active.id);
+    const isParentDrag = parentCategories.some(c => c.id === active.id);
 
     if (isParentDrag) {
-      const oldIdx = parentCats.findIndex(c => c.id === active.id);
-      const newIdx = parentCats.findIndex(c => c.id === over.id);
+      const oldIdx = parentCategories.findIndex(c => c.id === active.id);
+      const newIdx = parentCategories.findIndex(c => c.id === over.id);
       if (oldIdx < 0 || newIdx < 0) return;
-      const reordered = arrayMove(parentCats, oldIdx, newIdx).map((c, i) => ({ ...c, order: i }));
+      const reordered = arrayMove(parentCategories, oldIdx, newIdx).map((c, i) => ({ ...c, order: i }));
       setCategories(prev => {
         const rest = prev.filter(c => !reordered.some(r => r.id === c.id));
         return [...rest, ...reordered];
@@ -173,34 +173,34 @@ export function CategoriesSettings() {
 
   // ─── 編集 ───
 
-  const handleEditStart = (cat: Category) => {
-    setEditingCat(cat);
-    setName(cat.name);
-    setEditParentId(cat.parentId);
+  const handleEditStart = (category: Category) => {
+    setEditingCategory(category);
+    setName(category.name);
+    setEditParentId(category.parentId);
   };
 
-  const handleEditClose = () => { setEditingCat(null); setName(''); setEditParentId(null); };
+  const handleEditClose = () => { setEditingCategory(null); setName(''); setEditParentId(null); };
 
   const handleEditSave = async () => {
-    if (!editingCat || !name.trim()) return;
-    await updateCategory({ ...editingCat, name: name.trim(), parentId: editParentId });
+    if (!editingCategory || !name.trim()) return;
+    await updateCategory({ ...editingCategory, name: name.trim(), parentId: editParentId });
     handleEditClose();
     await loadData();
   };
 
-  const handleDelete = async (cat: Category) => {
-    const children = categories.filter(c => c.parentId === cat.id);
+  const handleDelete = async (category: Category) => {
+    const children = categories.filter(c => c.parentId === category.id);
     const msg = children.length > 0
-      ? `「${cat.name}」とその小分類 ${children.length} 件を削除しますか？`
-      : `「${cat.name}」を削除しますか？`;
+      ? `「${category.name}」とその小分類 ${children.length} 件を削除しますか？`
+      : `「${category.name}」を削除しますか？`;
     if (confirm(msg)) {
-      await deleteCategory(cat.id);
+      await deleteCategory(category.id);
       handleEditClose();
       await loadData();
     }
   };
 
-  const activeCat = activeId ? categories.find(c => c.id === activeId) : null;
+  const activeCategory = activeId ? categories.find(c => c.id === activeId) : null;
 
   return (
     <>
@@ -222,42 +222,42 @@ export function CategoriesSettings() {
         onDragEnd={handleDragEnd}
       >
         <div className={styles.card}>
-          <SortableContext items={parentCats.map(c => c.id)} strategy={verticalListSortingStrategy}>
-            {parentCats.map(cat => {
-              const children = childrenOf(cat.id);
-              const isExpanded = expandedIds.has(cat.id);
+          <SortableContext items={parentCategories.map(c => c.id)} strategy={verticalListSortingStrategy}>
+            {parentCategories.map(category => {
+              const children = childrenOf(category.id);
+              const isExpanded = expandedIds.has(category.id);
               return (
                 <SortableParentRow
-                  key={cat.id}
-                  cat={cat}
+                  key={category.id}
+                  category={category}
                   hasChildren={children.length > 0}
                   isExpanded={isExpanded}
                   onEdit={handleEditStart}
                   onToggle={() => setExpandedIds(prev => {
                     const next = new Set(prev);
-                    next.has(cat.id) ? next.delete(cat.id) : next.add(cat.id);
+                    next.has(category.id) ? next.delete(category.id) : next.add(category.id);
                     return next;
                   })}
                 >
                   <SortableContext items={children.map(c => c.id)} strategy={verticalListSortingStrategy}>
                     {children.map(child => (
-                      <SortableChildRow key={child.id} cat={child} onEdit={handleEditStart} />
+                      <SortableChildRow key={child.id} category={child} onEdit={handleEditStart} />
                     ))}
                   </SortableContext>
                 </SortableParentRow>
               );
             })}
           </SortableContext>
-          {parentCats.length === 0 && <p className={styles.empty}>カテゴリがありません</p>}
+          {parentCategories.length === 0 && <p className={styles.empty}>カテゴリがありません</p>}
         </div>
 
         <DragOverlay>
-          {activeCat && (
+          {activeCategory && (
             <div className={`${styles.card} ${styles.dragOverlayItem}`}>
-              <div className={activeCat.parentId ? styles.childRow : styles.row}>
+              <div className={activeCategory.parentId ? styles.childRow : styles.row}>
                 <span className={styles.dragHandleBtn}>⠿</span>
-                <span className={activeCat.parentId ? styles.childName : styles.rowName}>
-                  {activeCat.name}
+                <span className={activeCategory.parentId ? styles.childName : styles.rowName}>
+                  {activeCategory.name}
                 </span>
               </div>
             </div>
@@ -308,11 +308,11 @@ export function CategoriesSettings() {
         </button>
       )}
 
-      {editingCat && (
+      {editingCategory && (
         <div className={styles.confirmOverlay} onClick={handleEditClose}>
           <div className={styles.editSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.dragHandle} />
-            <p className={styles.formTitle}>{editingCat.name}</p>
+            <p className={styles.formTitle}>{editingCategory.name}</p>
             <div>
               <label className={styles.fieldLabel}>名前</label>
               <input type="text" value={name} onChange={e => setName(e.target.value)}
@@ -324,13 +324,13 @@ export function CategoriesSettings() {
                 className={styles.select}>
                 <option value="">なし（大分類）</option>
                 {active
-                  .filter(c => c.type === editingCat.type && !c.parentId && c.id !== editingCat.id)
+                  .filter(c => c.type === editingCategory.type && !c.parentId && c.id !== editingCategory.id)
                   .map(c => <option key={c.id} value={c.id}>{c.name}</option>)
                 }
               </select>
             </div>
             <div className={styles.sheetBtns}>
-              <button onClick={() => handleDelete(editingCat)} className={styles.deleteRecurringBtn}>削除</button>
+              <button onClick={() => handleDelete(editingCategory)} className={styles.deleteRecurringBtn}>削除</button>
               <button onClick={handleEditSave} disabled={!name.trim()} className={styles.addBtn}>保存</button>
             </div>
           </div>
