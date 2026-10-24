@@ -10,7 +10,7 @@ import {
   where,
 } from 'firebase/firestore';
 import { firestoreDb, auth } from './firebase';
-import type { Fund, PaymentMethod, Category, Txn, Budget, RecurringTxn } from '../core/types';
+import type { Fund, PaymentMethod, Category, Txn, Budget, RecurringTxn, Preset } from '../core/types';
 
 function uid(): string {
   const u = auth.currentUser;
@@ -204,4 +204,22 @@ export async function setBudget(budget: Budget): Promise<void> {
 
 export async function deleteBudget(id: string): Promise<void> {
   await deleteDoc(ref('budgets', id));
+}
+
+// よく使う（プリセット）
+export async function getAllPresets(): Promise<Preset[]> {
+  const snap = await getDocs(col('presets'));
+  return snap.docs.map(d => d.data() as Preset);
+}
+
+export async function addPreset(preset: Preset): Promise<void> {
+  await setDoc(ref('presets', preset.id), preset);
+}
+
+export async function updatePreset(preset: Preset): Promise<void> {
+  await setDoc(ref('presets', preset.id), preset);
+}
+
+export async function deletePreset(id: string): Promise<void> {
+  await deleteDoc(ref('presets', id));
 }

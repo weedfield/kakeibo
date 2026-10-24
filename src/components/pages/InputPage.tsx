@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { addTransaction, updateTransaction } from '../../data/db';
+import { addTransaction, updateTransaction, addPreset } from '../../data/db';
 import { useAppData } from '../../hooks/useAppData';
 import { computeDeductions, calculateBalance } from '../../core/logic';
 import { generateId, getTodayString, formatCurrency, getCurrentMonthRange } from '../../core/utils';
 import { NumberPad } from '../molecules/NumberPad';
 import { Chip } from '../atoms/Chip';
-import type { Txn } from '../../core/types';
+import type { Txn, Preset } from '../../core/types';
 import styles from './InputPage.module.scss';
 
 type InputKind = 'expense' | 'income' | 'transfer';
@@ -34,7 +34,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
 
   const [toast, setToast] = useState<string | null>(null);
 
-  const { funds, methods, categories, transactions, budgets, reload } = useAppData();
+  const { funds, methods, categories, transactions, budgets, presets, reload } = useAppData();
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -214,6 +214,52 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     ? activeCategories.filter((c) => c.parentId === selectedCategoryId)
     : [];
 
+  // 参照先が削除/アーカイブ済みのプリセットは表示しない
+  const validPresets = presets.filter((p) => {
+    const methodOk = methods.some((m) => m.id === p.methodId);
+    const categoryOk = activeCategories.some((c) => c.id === p.categoryId);
+    const subOk = !p.subId || activeCategories.some((c) => c.id === p.subId);
+    return methodOk && categoryOk && subOk;
+  });
+
+  const applyPreset = (preset: Preset) => {
+    setSelectedMethodId(preset.methodId);
+    setSelectedCategoryId(preset.categoryId);
+    setSelectedSubId(preset.subId ?? '');
+    if (preset.defaultAmount) {
+      setLineItems([]);
+      setAmount(String(preset.defaultAmount));
+    }
+  };
+
+  const isPresetActive = (preset: Preset) =>
+    preset.methodId === selectedMethodId &&
+    preset.categoryId === selectedCategoryId &&
+    (preset.subId ?? '') === selectedSubId;
+
+  // 現在の支払い方法＋カテゴリの組み合わせが既にプリセット化されているか
+  const currentMatchesPreset = validPresets.some(isPresetActive);
+
+  const saveCurrentAsPreset = async () => {
+    if (!selectedMethodId || !selectedCategoryId) return;
+    const defaultName = [
+      categories.find((c) => c.id === selectedCategoryId)?.name,
+      selectedSubId ? categories.find((c) => c.id === selectedSubId)?.name : null,
+    ].filter(Boolean).join('・');
+    const name = window.prompt('「よく使う」の名前', defaultName || '');
+    if (name === null) return;
+    await addPreset({
+      id: generateId(),
+      name: name.trim() || defaultName || '無名',
+      methodId: selectedMethodId,
+      categoryId: selectedCategoryId,
+      subId: selectedSubId || null,
+      order: presets.length,
+    });
+    await reload();
+    showToast('「よく使う」に登録しました');
+  };
+
   const canSave =
     totalAmount > 0 &&
     date &&
@@ -286,6 +332,22 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
 
         {kind === 'expense' && (
           <>
+            {validPresets.length > 0 && (
+              <div>
+                <label className={styles.fieldLabel}>よく使う</label>
+                <div className={styles.chips}>
+                  {validPresets.map((preset) => (
+                    <Chip
+                      key={preset.id}
+                      label={preset.name}
+                      selected={isPresetActive(preset)}
+                      onClick={() => applyPreset(preset)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div>
               <label className={styles.fieldLabel}>支払い方法</label>
               <div className={styles.chips}>
@@ -424,6 +486,16 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
         <button onClick={handleSave} disabled={!canSave} className={styles.saveBtn}>
           {editingTxn ? '更新' : '保存'}
         </button>
+
+        {kind === 'expense' && selectedMethodId && selectedCategoryId && !currentMatchesPreset && (
+          <button
+            type="button"
+            className={styles.savePresetBtn}
+            onClick={saveCurrentAsPreset}
+          >
+            ＋ この組み合わせを「よく使う」に登録
+          </button>
+        )}
       </div>
     </div>
   );

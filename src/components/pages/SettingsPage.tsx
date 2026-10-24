@@ -6,9 +6,10 @@ import { MethodsSettings } from '../organisms/settings/MethodsSettings';
 import { CategoriesSettings } from '../organisms/settings/CategoriesSettings';
 import { BudgetsSettings } from '../organisms/settings/BudgetsSettings';
 import { RecurringSettings } from '../organisms/settings/RecurringSettings';
+import { PresetsSettings } from '../organisms/settings/PresetsSettings';
 import styles from '../organisms/settings/settings.module.scss';
 
-type Segment = 'funds' | 'methods' | 'categories' | 'budgets' | 'recurring';
+type Segment = 'funds' | 'methods' | 'categories' | 'budgets' | 'recurring' | 'presets';
 
 export function SettingsPage() {
   const [segment, setSegment] = useState<Segment>('funds');
@@ -23,6 +24,7 @@ export function SettingsPage() {
             { id: 'categories', label: 'カテゴリ' },
             { id: 'budgets', label: '予算' },
             { id: 'recurring', label: '繰返' },
+            { id: 'presets', label: 'よく使う' },
           ] as { id: Segment; label: string }[]).map(({ id, label }) => (
             <button
               key={id}
@@ -41,6 +43,7 @@ export function SettingsPage() {
         {segment === 'categories' && <CategoriesSettings />}
         {segment === 'budgets' && <BudgetsSettings />}
         {segment === 'recurring' && <RecurringSettings />}
+        {segment === 'presets' && <PresetsSettings />}
 
         <div className={styles.logoutSection}>
           <p className={styles.emailLabel}>{auth.currentUser?.email}</p>

@@ -175,6 +175,20 @@
 }
 
 // 保存ボタン
+.savePresetBtn {
+  width: 100%;
+  padding: 0.625rem 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--stone-500);
+  border: 1px dashed var(--stone-300);
+  border-radius: var(--radius);
+  transition: background-color 0.1s, border-color 0.1s, color 0.1s;
+
+  &:hover  { background-color: var(--stone-50); border-color: var(--stone-400); color: var(--stone-700); }
+  &:active { background-color: var(--stone-100); }
+}
+
 .saveBtn {
   width: 100%;
   padding: 1rem;

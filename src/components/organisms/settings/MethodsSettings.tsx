@@ -94,7 +94,7 @@ export function MethodsSettings() {
   const canSave = name.trim() && primaryFundId &&
     (splitMode === 'single' || (splitMode === 'chargeFirst' && fallbackFundId));
 
-  const FormFields = () => (
+  const formFields = (
     <>
       <div>
         <label className={styles.fieldLabel}>名前</label>
@@ -160,7 +160,7 @@ export function MethodsSettings() {
       {showForm ? (
         <div className={styles.form}>
           <p className={styles.formTitle}>支払い方法を追加</p>
-          <FormFields />
+          {formFields}
           <div className={styles.formBtns}>
             <button onClick={() => { setShowForm(false); resetForm(); }} className={styles.cancelBtn}>キャンセル</button>
             <button onClick={handleAdd} disabled={!canSave} className={styles.addBtn}>追加</button>
@@ -177,7 +177,7 @@ export function MethodsSettings() {
           <div className={styles.editSheet} onClick={e => e.stopPropagation()}>
             <div className={styles.dragHandle} />
             <p className={styles.formTitle}>{editingMethod.name}</p>
-            <FormFields />
+            {formFields}
             <div className={styles.sheetBtns}>
               <button onClick={() => handleDelete(editingMethod)} className={styles.deleteRecurringBtn}>削除</button>
               <button onClick={handleEditSave} disabled={!canSave} className={styles.addBtn}>保存</button>

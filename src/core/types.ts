@@ -100,3 +100,15 @@ export interface Budget {
   categoryId: string; // 支出カテゴリ（親）のID
   amount: number;     // 月の予算額（円）
 }
+
+// よく使う（支出入力のプリセット）
+// 支払い方法＋カテゴリをまとめて事前選択し、金額だけ入力して保存する
+export interface Preset {
+  id: string;
+  name: string;           // 例: "スーパー"
+  methodId: string;       // 支払い方法
+  categoryId: string;     // 支出カテゴリ（大分類）
+  subId: string | null;   // 小分類（任意）
+  defaultAmount?: number | null; // 既定金額（任意）。適用時に金額へ事前入力。交通費など固定額向け
+  order?: number;         // 並び順
+}
