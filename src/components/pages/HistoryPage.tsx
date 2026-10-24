@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { deleteTransaction } from '../../data/db';
 import { useAppData } from '../../hooks/useAppData';
 import { useSwipe } from '../../hooks/useSwipe';
-import { formatCurrency, formatDateWithDay } from '../../core/utils';
+import { formatYen, formatDateWithDay } from '../../core/utils';
 import type { Txn } from '../../core/types';
 import styles from './HistoryPage.module.scss';
 
@@ -79,7 +79,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
         {txn.memo && <p className={styles.txnMemo}>{txn.memo}</p>}
       </div>
       <p className={`${styles.txnAmount} ${styles[txn.kind]}`}>
-        ¥{formatCurrency(txn.amount)}
+        {formatYen(txn.amount)}
       </p>
     </button>
   );
@@ -104,7 +104,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
                 <span>{formatDateWithDay(date)}</span>
                 {dayNet !== 0 && (
                   <span className={dayNet > 0 ? styles.dayIncome : styles.dayExpense}>
-                    {dayNet > 0 ? '+' : ''}¥{formatCurrency(Math.abs(dayNet))}
+                    {formatYen(dayNet)}
                   </span>
                 )}
               </div>
@@ -178,7 +178,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
                   t.kind === 'income' ? s + t.amount : t.kind === 'expense' ? s - t.amount : s, 0);
                 return dayNet !== 0 ? (
                   <span className={dayNet > 0 ? styles.dayIncome : styles.dayExpense}>
-                    {dayNet > 0 ? '+' : ''}¥{formatCurrency(Math.abs(dayNet))}
+                    {formatYen(dayNet)}
                   </span>
                 ) : null;
               })()}
@@ -220,10 +220,10 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
             >
               <span className={styles.yearMonth}>{m}月</span>
               <span className={`${styles.yearIncome} ${income === 0 ? styles.muted : ''}`}>
-                {income > 0 ? `¥${formatCurrency(income)}` : '─'}
+                {income > 0 ? `${formatYen(income)}` : '─'}
               </span>
               <span className={`${styles.yearExpense} ${expense === 0 ? styles.muted : ''}`}>
-                {expense > 0 ? `¥${formatCurrency(expense)}` : '─'}
+                {expense > 0 ? `${formatYen(expense)}` : '─'}
               </span>
             </button>
           ))}
@@ -285,7 +285,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
                 </p>
                 <p className={styles.detailDate}>{formatDateWithDay(selectedTxn.date)}</p>
               </div>
-              <p className={styles.detailAmount}>¥{formatCurrency(selectedTxn.amount)}</p>
+              <p className={styles.detailAmount}>{formatYen(selectedTxn.amount)}</p>
             </div>
 
             {selectedTxn.kind === 'expense' && selectedTxn.deductions.length > 1 && (
@@ -294,7 +294,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
                 {selectedTxn.deductions.map((ded, i) => (
                   <div key={i} className={styles.deductionRow}>
                     <span>{funds.find(f => f.id === ded.fundId)?.name}</span>
-                    <span>¥{formatCurrency(ded.amount)}</span>
+                    <span>{formatYen(ded.amount)}</span>
                   </div>
                 ))}
               </div>

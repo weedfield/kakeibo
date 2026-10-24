@@ -8,7 +8,7 @@ import {
   updateRecurringTxn,
   deleteRecurringTxn,
 } from '../../../data/db';
-import { generateId, formatCurrency } from '../../../core/utils';
+import { generateId, formatYen } from '../../../core/utils';
 import type { Fund, PaymentMethod, Category, RecurringTxn } from '../../../core/types';
 import styles from './settings.module.scss';
 
@@ -147,7 +147,7 @@ export function RecurringSettings() {
               <p className={styles.rowMeta}>{getDescription(item)}</p>
             </div>
             <div className={styles.recurringRight}>
-              <p className={styles.recurringAmount}>¥{formatCurrency(item.amount)}</p>
+              <p className={styles.recurringAmount}>{formatYen(item.amount)}</p>
               <p className={styles.recurringDay}>毎月{dayLabel(item.dayOfMonth)}</p>
             </div>
           </button>

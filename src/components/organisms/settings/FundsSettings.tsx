@@ -8,7 +8,7 @@ import {
   deleteFund,
 } from '../../../data/db';
 import { calculateAllBalances } from '../../../core/logic';
-import { generateId, formatCurrency } from '../../../core/utils';
+import { generateId, formatYen } from '../../../core/utils';
 import type { Fund, FundType } from '../../../core/types';
 import styles from './settings.module.scss';
 
@@ -105,7 +105,7 @@ export function FundsSettings() {
                 <span className={styles.tag}>{FUND_TYPE_LABEL[fund.type]}</span>
               </p>
             </div>
-            <p className={styles.rowValue}>¥{formatCurrency(balances.get(fund.id) || 0)}</p>
+            <p className={styles.rowValue}>{formatYen(balances.get(fund.id) || 0, { signed: true })}</p>
           </button>
         ))}
         {funds.length === 0 && <p className={styles.empty}>資金がありません</p>}

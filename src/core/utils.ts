@@ -6,6 +6,19 @@ export function formatCurrency(amount: number): string {
 }
 
 /**
+ * 金額表示の共通ロジック。画面に出す金額はすべてこれを通す。
+ * - 既定（符号なし）: ¥1,234。負の値も絶対値で表示し、正負は色で表現する（収支・取引・合計など）
+ * - signed: true（残高用）: 負のときだけ先頭に − を付ける（−¥1,234 / ¥1,234）
+ * ¥ は常に数字の直前、− は ¥ の前に置く。
+ */
+export function formatYen(amount: number, options: { signed?: boolean } = {}): string {
+  if (options.signed && amount < 0) {
+    return `−¥${formatCurrency(Math.abs(amount))}`;
+  }
+  return `¥${formatCurrency(Math.abs(amount))}`;
+}
+
+/**
  * 今月の開始日と終了日を取得
  */
 export function getCurrentMonthRange(): { start: string; end: string } {
@@ -43,7 +56,7 @@ export function formatDateWithDay(dateStr: string): string {
  * UUIDを生成
  */
 export function generateId(): string {
-  return `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
 /**

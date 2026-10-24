@@ -7,7 +7,7 @@ import {
   updatePreset,
   deletePreset,
 } from '../../../data/db';
-import { generateId, formatCurrency } from '../../../core/utils';
+import { generateId, formatYen } from '../../../core/utils';
 import type { Preset, PaymentMethod, Category } from '../../../core/types';
 import styles from './settings.module.scss';
 
@@ -152,7 +152,7 @@ export function PresetsSettings() {
                 <span>{methodName(preset.methodId)}</span>
                 <span>・{categoryName(preset.categoryId)}</span>
                 {preset.subId && <span>› {categoryName(preset.subId)}</span>}
-                {preset.defaultAmount ? <span>・¥{formatCurrency(preset.defaultAmount)}</span> : null}
+                {preset.defaultAmount ? <span>・{formatYen(preset.defaultAmount)}</span> : null}
               </p>
             </div>
           </button>

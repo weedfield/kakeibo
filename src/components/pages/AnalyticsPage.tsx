@@ -13,7 +13,7 @@ import {
   calculateExpenseByMethod,
   calculateFundFlow,
 } from '../../core/logic';
-import { formatCurrency } from '../../core/utils';
+import { formatYen } from '../../core/utils';
 import styles from './AnalyticsPage.module.scss';
 
 type PeriodMode = 'month' | 'year';
@@ -167,7 +167,7 @@ export function AnalyticsPage() {
                   <span className={styles.barName}>{category.name}</span>
                   <span className={styles.barValueRow}>
                     <span className={styles.barValue}>
-                      ¥{formatCurrency(amount)}
+                      {formatYen(amount)}
                       <span className={styles.barPct}>
                         ({Math.round((amount / total) * 100)}%)
                       </span>
@@ -197,7 +197,7 @@ export function AnalyticsPage() {
                             {sub && <span className={styles.accordionMemo}>{sub}</span>}
                           </span>
                           <span className={`${styles.accordionAmount} ${categoryType === 'income' ? styles.income : styles.expense}`}>
-                            ¥{formatCurrency(txn.amount)}
+                            {formatYen(txn.amount)}
                           </span>
                         </div>
                       );
@@ -232,7 +232,7 @@ export function AnalyticsPage() {
             <div className={styles.barHeader}>
               <span className={styles.barName}>{method.name}</span>
               <span className={styles.barValue}>
-                ¥{formatCurrency(amount)}
+                {formatYen(amount)}
                 {methodTotal > 0 && (
                   <span className={styles.barPct}>
                     ({Math.round((amount / methodTotal) * 100)}%)
@@ -299,19 +299,19 @@ export function AnalyticsPage() {
                 <div className={`${styles.summaryCard} ${styles.incomeCard}`}>
                   <span className={styles.summaryLabel}>収入</span>
                   <span className={`${styles.summaryValue} ${styles.income}`}>
-                    ¥{formatCurrency(incomeTotal)}
+                    {formatYen(incomeTotal)}
                   </span>
                 </div>
                 <div className={`${styles.summaryCard} ${styles.expenseCard}`}>
                   <span className={styles.summaryLabel}>支出</span>
                   <span className={`${styles.summaryValue} ${styles.expense}`}>
-                    ¥{formatCurrency(expenseTotal)}
+                    {formatYen(expenseTotal)}
                   </span>
                 </div>
                 <div className={`${styles.summaryCard} ${styles.netCard}`}>
                   <span className={styles.summaryLabel}>収支</span>
                   <span className={`${styles.summaryValue} ${net >= 0 ? styles.pos : styles.neg}`}>
-                    {net < 0 ? '−' : ''}¥{formatCurrency(Math.abs(net))}
+                    {formatYen(net)}
                   </span>
                 </div>
               </>
@@ -333,13 +333,13 @@ export function AnalyticsPage() {
                       <tr key={m}>
                         <td>{m}月</td>
                         <td className={`${styles.right} ${styles.tdIncome}`}>
-                          {income > 0 ? `¥${formatCurrency(income)}` : '─'}
+                          {income > 0 ? `${formatYen(income)}` : '─'}
                         </td>
                         <td className={`${styles.right} ${styles.tdExpense}`}>
-                          {expense > 0 ? `¥${formatCurrency(expense)}` : '─'}
+                          {expense > 0 ? `${formatYen(expense)}` : '─'}
                         </td>
                         <td className={`${styles.right} ${!hasData ? styles.tdMuted : n >= 0 ? styles.tdIncome : styles.tdExpense}`}>
-                          {!hasData ? '─' : `${n < 0 ? '−' : ''}¥${formatCurrency(Math.abs(n))}`}
+                          {!hasData ? '─' : `${formatYen(n)}`}
                         </td>
                       </tr>
                     );
@@ -348,10 +348,10 @@ export function AnalyticsPage() {
                 <tfoot>
                   <tr>
                     <td>合計</td>
-                    <td className={`${styles.right} ${styles.tdIncome}`}>¥{formatCurrency(incomeTotal)}</td>
-                    <td className={`${styles.right} ${styles.tdExpense}`}>¥{formatCurrency(expenseTotal)}</td>
+                    <td className={`${styles.right} ${styles.tdIncome}`}>{formatYen(incomeTotal)}</td>
+                    <td className={`${styles.right} ${styles.tdExpense}`}>{formatYen(expenseTotal)}</td>
                     <td className={`${styles.right} ${net >= 0 ? styles.tdIncome : styles.tdExpense}`}>
-                      {net < 0 ? '−' : ''}¥{formatCurrency(Math.abs(net))}
+                      {formatYen(net)}
                     </td>
                   </tr>
                 </tfoot>
@@ -397,19 +397,19 @@ export function AnalyticsPage() {
                     <div className={`${styles.fundStat} ${styles.inflow}`}>
                       <p className={styles.fundStatLabel}>入</p>
                       <p className={`${styles.fundStatValue} ${styles.income}`}>
-                        ¥{formatCurrency(inflow)}
+                        {formatYen(inflow)}
                       </p>
                     </div>
                     <div className={`${styles.fundStat} ${styles.outflow}`}>
                       <p className={styles.fundStatLabel}>出</p>
                       <p className={`${styles.fundStatValue} ${styles.expense}`}>
-                        ¥{formatCurrency(outflow)}
+                        {formatYen(outflow)}
                       </p>
                     </div>
                     <div className={`${styles.fundStat} ${styles.balance}`}>
                       <p className={styles.fundStatLabel}>残高</p>
                       <p className={`${styles.fundStatValue} ${styles.neutral}`}>
-                        ¥{formatCurrency(balance)}
+                        {formatYen(balance, { signed: true })}
                       </p>
                     </div>
                   </div>

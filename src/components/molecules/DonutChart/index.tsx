@@ -1,3 +1,5 @@
+import { formatYen } from '../../../core/utils';
+
 export interface PieItem {
   label: string;
   amount: number;
@@ -41,7 +43,7 @@ export function DonutChart({ items, total }: { items: PieItem[]; total: number }
       })}
       <text x={cx} y={cy - 7} textAnchor="middle" fill="#78716c" fontSize="9">合計</text>
       <text x={cx} y={cy + 10} textAnchor="middle" fill="#1c1917" fontSize="12" fontWeight="bold">
-        ¥{total.toLocaleString('ja-JP')}
+        {formatYen(total)}
       </text>
     </svg>
   );

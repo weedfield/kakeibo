@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { addTransaction, updateTransaction, addPreset } from '../../data/db';
 import { useAppData } from '../../hooks/useAppData';
 import { computeDeductions, calculateBalance } from '../../core/logic';
-import { generateId, getTodayString, formatCurrency, getCurrentMonthRange } from '../../core/utils';
+import { generateId, getTodayString, formatYen, getCurrentMonthRange } from '../../core/utils';
 import { NumberPad } from '../molecules/NumberPad';
 import { Chip } from '../atoms/Chip';
 import type { Txn, Preset } from '../../core/types';
@@ -179,7 +179,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
           return (
             <div key={idx} className={styles.deductionPreviewRow}>
               <span>{fund?.name}</span>
-              <span>¥{formatCurrency(ded.amount)}</span>
+              <span>{formatYen(ded.amount)}</span>
             </div>
           );
         })}
@@ -201,8 +201,8 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     return (
       <p className={`${styles.budgetHint} ${isOver ? styles.budgetHintOver : ''}`}>
         {label}：{isOver
-          ? `¥${formatCurrency(Math.abs(remaining))} オーバー`
-          : `¥${formatCurrency(remaining)} / ¥${formatCurrency(budget.amount)}`}
+          ? `${formatYen(remaining)} オーバー`
+          : `${formatYen(remaining)} / ${formatYen(budget.amount)}`}
       </p>
     );
   };
@@ -294,7 +294,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
 
         <div className={styles.amountCard}>
           <p className={styles.amountLabel}>金額</p>
-          <p className={styles.amountValue}>¥{formatCurrency(currentNum)}</p>
+          <p className={styles.amountValue}>{formatYen(currentNum)}</p>
 
           <button
             type="button"
@@ -309,7 +309,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
             <div className={styles.itemList}>
               {lineItems.map((n, i) => (
                 <div key={i} className={styles.itemRow}>
-                  <span>¥{formatCurrency(n)}</span>
+                  <span>{formatYen(n)}</span>
                   <button
                     type="button"
                     className={styles.itemRemove}
@@ -322,7 +322,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
               ))}
               <div className={styles.itemTotal}>
                 <span>合計{currentNum > 0 ? '（入力中を含む）' : ''}</span>
-                <span>¥{formatCurrency(totalAmount)}</span>
+                <span>{formatYen(totalAmount)}</span>
               </div>
             </div>
           )}

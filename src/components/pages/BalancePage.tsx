@@ -1,6 +1,6 @@
 import { useAppData } from '../../hooks/useAppData';
 import { calculateAllBalances, calculateIncomeTotal, calculateExpenseTotal } from '../../core/logic';
-import { formatCurrency, getCurrentMonthRange } from '../../core/utils';
+import { formatYen, getCurrentMonthRange } from '../../core/utils';
 import styles from './BalancePage.module.scss';
 
 interface BalancePageProps {
@@ -52,7 +52,7 @@ export function BalancePage(_: BalancePageProps) {
       <div className={styles.netCard}>
         <p className={styles.netLabel}>{monthLabel}の収支</p>
         <p className={`${styles.netAmount} ${net >= 0 ? styles.income : styles.expense}`}>
-          {net < 0 ? '−' : ''}¥{formatCurrency(Math.abs(net))}
+          {formatYen(net)}
         </p>
       </div>
 
@@ -60,13 +60,13 @@ export function BalancePage(_: BalancePageProps) {
         <div className={`${styles.summaryCard} ${styles.incomeCard}`}>
           <p className={styles.summaryCardLabel}>収入</p>
           <p className={`${styles.summaryCardAmount} ${styles.incomeAmount}`}>
-            ¥{formatCurrency(monthlyIncome)}
+            {formatYen(monthlyIncome)}
           </p>
         </div>
         <div className={`${styles.summaryCard} ${styles.expenseCard}`}>
           <p className={styles.summaryCardLabel}>支出</p>
           <p className={`${styles.summaryCardAmount} ${styles.expenseAmount}`}>
-            ¥{formatCurrency(monthlyExpense)}
+            {formatYen(monthlyExpense)}
           </p>
         </div>
       </div>
@@ -85,15 +85,15 @@ export function BalancePage(_: BalancePageProps) {
                 <div className={styles.budgetRowHeader}>
                   <span className={styles.rowLabel}>{category.parentId ? `└ ${category.name}` : category.name}</span>
                   <span className={styles.budgetRemaining} style={{ color: remaining < 0 ? 'var(--expense)' : 'var(--stone-500)' }}>
-                    {remaining < 0 ? `¥${formatCurrency(Math.abs(remaining))} オーバー` : `残り ¥${formatCurrency(remaining)}`}
+                    {remaining < 0 ? `${formatYen(remaining)} オーバー` : `残り ${formatYen(remaining)}`}
                   </span>
                 </div>
                 <div className={styles.budgetTrack}>
                   <div className={styles.budgetFill} style={{ width: `${pct}%`, backgroundColor: color }} />
                 </div>
                 <div className={styles.budgetMeta}>
-                  <span>¥{formatCurrency(spent)}</span>
-                  <span>¥{formatCurrency(budget)}</span>
+                  <span>{formatYen(spent)}</span>
+                  <span>{formatYen(budget)}</span>
                 </div>
               </div>
             );
@@ -108,7 +108,7 @@ export function BalancePage(_: BalancePageProps) {
         {funds.map((fund) => (
           <div key={fund.id} className={styles.row}>
             <span className={styles.rowLabel}>{fund.name}</span>
-            <span className={styles.rowValue}>¥{formatCurrency(balances.get(fund.id) ?? 0)}</span>
+            <span className={styles.rowValue}>{formatYen(balances.get(fund.id) ?? 0, { signed: true })}</span>
           </div>
         ))}
       </div>
