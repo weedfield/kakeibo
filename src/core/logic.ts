@@ -1,33 +1,83 @@
-import type { Fund, PaymentMethod, Txn, IncomeTxn, ExpenseTxn } from './types';
+import type { Fund, PaymentMethod, Txn, AdjustmentTxn } from './types';
 
 /**
- * 資金の現在残高を計算
- * balance(f) = f.initialBalance
- *            + Σ income.amount         (income.fundId == f.id)
- *            + Σ transfer.amount        (transfer.toFundId == f.id)
- *            - Σ transfer.amount        (transfer.fromFundId == f.id)
- *            - Σ deduction.amount       (expense.deductions[].fundId == f.id)
+ * 有効（active）な取引か。status 未設定は active とみなす（後方互換）。
+ * superseded（編集で差し替えられた旧版）/ voided（取り消し）は集計・残高の対象外。
+ * 詳細は docs/money-design.md §2
+ */
+export function isActiveTxn(txn: Txn): boolean {
+  return (txn.status ?? 'active') === 'active';
+}
+
+/**
+ * 有効な取引だけを抽出
+ */
+export function getActiveTransactions(transactions: Txn[]): Txn[] {
+  return transactions.filter(isActiveTxn);
+}
+
+/**
+ * 1取引が指定資金の残高に与える増減（adjustment を除く通常取引）。
+ */
+function fundDelta(txn: Txn, fundId: string): number {
+  if (txn.kind === 'income') {
+    return txn.fundId === fundId ? txn.amount : 0;
+  }
+  if (txn.kind === 'transfer') {
+    let delta = 0;
+    if (txn.toFundId === fundId) delta += txn.amount;
+    if (txn.fromFundId === fundId) delta -= txn.amount;
+    return delta;
+  }
+  if (txn.kind === 'expense') {
+    let delta = 0;
+    for (const deduction of txn.deductions) {
+      if (deduction.fundId === fundId) delta -= deduction.amount;
+    }
+    return delta;
+  }
+  return 0; // adjustment はアンカーとして別扱い
+}
+
+/**
+ * 指定資金の最新アンカー（active な残高調整のうち date 最大、同日は createdAt 最大）。
+ */
+function latestAnchor(fundId: string, activeTxns: Txn[]): AdjustmentTxn | null {
+  let anchor: AdjustmentTxn | null = null;
+  for (const txn of activeTxns) {
+    if (txn.kind !== 'adjustment' || txn.fundId !== fundId) continue;
+    if (
+      !anchor ||
+      txn.date > anchor.date ||
+      (txn.date === anchor.date && (txn.createdAt ?? '') >= (anchor.createdAt ?? ''))
+    ) {
+      anchor = txn;
+    }
+  }
+  return anchor;
+}
+
+/**
+ * 資金の現在残高を計算（アンカー方式。詳細は docs/money-design.md §3.2）
+ *
+ * アンカー（最新の有効な残高調整）があれば：
+ *   balance = anchor.declaredBalance + Σ(date > anchor.date の有効取引の増減)
+ * なければ：
+ *   balance = fund.initialBalance + Σ(全有効取引の増減)
+ *
+ * アンカー日以前の取引はアンカーが吸収するため、過去を編集しても現在残高はぶれない。
  */
 export function calculateBalance(fund: Fund, transactions: Txn[]): number {
-  let balance = fund.initialBalance;
+  const active = transactions.filter(isActiveTxn);
+  const anchor = latestAnchor(fund.id, active);
 
-  for (const txn of transactions) {
-    if (txn.kind === 'income' && txn.fundId === fund.id) {
-      balance += txn.amount;
-    } else if (txn.kind === 'transfer') {
-      if (txn.toFundId === fund.id) {
-        balance += txn.amount;
-      }
-      if (txn.fromFundId === fund.id) {
-        balance -= txn.amount;
-      }
-    } else if (txn.kind === 'expense') {
-      for (const deduction of txn.deductions) {
-        if (deduction.fundId === fund.id) {
-          balance -= deduction.amount;
-        }
-      }
-    }
+  let balance = anchor ? anchor.declaredBalance : fund.initialBalance;
+  const sinceDate = anchor ? anchor.date : null;
+
+  for (const txn of active) {
+    if (txn.kind === 'adjustment') continue;
+    if (sinceDate !== null && txn.date <= sinceDate) continue;
+    balance += fundDelta(txn, fund.id);
   }
 
   return balance;
@@ -98,40 +148,47 @@ export function computeDeductions(
   }
 }
 
+/** 期間内の有効取引か */
+function inRange(txn: Txn, startDate: string, endDate: string): boolean {
+  return isActiveTxn(txn) && txn.date >= startDate && txn.date <= endDate;
+}
+
 /**
- * 期間内の収入合計
+ * 期間内の収入合計。
+ * 収入取引 ＋ カテゴリ指定済み残高調整（diff > 0）を含める（docs/money-design.md §5）。
  */
 export function calculateIncomeTotal(
   transactions: Txn[],
   startDate: string,
   endDate: string
 ): number {
-  return transactions
-    .filter(
-      txn =>
-        txn.kind === 'income' &&
-        txn.date >= startDate &&
-        txn.date <= endDate
-    )
-    .reduce((sum, txn) => sum + txn.amount, 0);
+  return transactions.reduce((sum, txn) => {
+    if (!inRange(txn, startDate, endDate)) return sum;
+    if (txn.kind === 'income') return sum + txn.amount;
+    if (txn.kind === 'adjustment' && txn.categoryId !== null && txn.diff > 0) {
+      return sum + txn.diff;
+    }
+    return sum;
+  }, 0);
 }
 
 /**
- * 期間内の支出合計
+ * 期間内の支出合計。
+ * 支出取引 ＋ カテゴリ指定済み残高調整（diff < 0）を含める。
  */
 export function calculateExpenseTotal(
   transactions: Txn[],
   startDate: string,
   endDate: string
 ): number {
-  return transactions
-    .filter(
-      txn =>
-        txn.kind === 'expense' &&
-        txn.date >= startDate &&
-        txn.date <= endDate
-    )
-    .reduce((sum, txn) => sum + txn.amount, 0);
+  return transactions.reduce((sum, txn) => {
+    if (!inRange(txn, startDate, endDate)) return sum;
+    if (txn.kind === 'expense') return sum + txn.amount;
+    if (txn.kind === 'adjustment' && txn.categoryId !== null && txn.diff < 0) {
+      return sum - txn.diff;
+    }
+    return sum;
+  }, 0);
 }
 
 /**
@@ -143,17 +200,17 @@ export function calculateIncomeByCategory(
   endDate: string
 ): Map<string, number> {
   const result = new Map<string, number>();
+  const add = (categoryId: string, amount: number) =>
+    result.set(categoryId, (result.get(categoryId) || 0) + amount);
 
-  transactions
-    .filter((txn): txn is IncomeTxn =>
-      txn.kind === 'income' &&
-      txn.date >= startDate &&
-      txn.date <= endDate
-    )
-    .forEach(txn => {
-      const current = result.get(txn.categoryId) || 0;
-      result.set(txn.categoryId, current + txn.amount);
-    });
+  for (const txn of transactions) {
+    if (!inRange(txn, startDate, endDate)) continue;
+    if (txn.kind === 'income') {
+      add(txn.categoryId, txn.amount);
+    } else if (txn.kind === 'adjustment' && txn.categoryId !== null && txn.diff > 0) {
+      add(txn.categoryId, txn.diff);
+    }
+  }
 
   return result;
 }
@@ -167,23 +224,23 @@ export function calculateExpenseByCategory(
   endDate: string
 ): Map<string, number> {
   const result = new Map<string, number>();
+  const add = (categoryId: string, amount: number) =>
+    result.set(categoryId, (result.get(categoryId) || 0) + amount);
 
-  transactions
-    .filter((txn): txn is ExpenseTxn =>
-      txn.kind === 'expense' &&
-      txn.date >= startDate &&
-      txn.date <= endDate
-    )
-    .forEach(txn => {
-      const current = result.get(txn.categoryId) || 0;
-      result.set(txn.categoryId, current + txn.amount);
-    });
+  for (const txn of transactions) {
+    if (!inRange(txn, startDate, endDate)) continue;
+    if (txn.kind === 'expense') {
+      add(txn.categoryId, txn.amount);
+    } else if (txn.kind === 'adjustment' && txn.categoryId !== null && txn.diff < 0) {
+      add(txn.categoryId, -txn.diff);
+    }
+  }
 
   return result;
 }
 
 /**
- * 支払い方法別の支出集計
+ * 支払い方法別の支出集計（支出のみ。残高調整は method を持たないので対象外）
  */
 export function calculateExpenseByMethod(
   transactions: Txn[],
@@ -192,22 +249,19 @@ export function calculateExpenseByMethod(
 ): Map<string, number> {
   const result = new Map<string, number>();
 
-  transactions
-    .filter((txn): txn is ExpenseTxn =>
-      txn.kind === 'expense' &&
-      txn.date >= startDate &&
-      txn.date <= endDate
-    )
-    .forEach(txn => {
-      const current = result.get(txn.methodId) || 0;
-      result.set(txn.methodId, current + txn.amount);
-    });
+  for (const txn of transactions) {
+    if (!inRange(txn, startDate, endDate)) continue;
+    if (txn.kind === 'expense') {
+      result.set(txn.methodId, (result.get(txn.methodId) || 0) + txn.amount);
+    }
+  }
 
   return result;
 }
 
 /**
- * 資金別の入出金を計算
+ * 資金別の入出金を計算。
+ * 残高調整の diff は当該資金の入（diff>0）/出（diff<0）として反映（docs/money-design.md §5）。
  */
 export function calculateFundFlow(
   fundId: string,
@@ -218,26 +272,22 @@ export function calculateFundFlow(
   let inflow = 0;
   let outflow = 0;
 
-  transactions
-    .filter(txn => txn.date >= startDate && txn.date <= endDate)
-    .forEach(txn => {
-      if (txn.kind === 'income' && txn.fundId === fundId) {
-        inflow += txn.amount;
-      } else if (txn.kind === 'transfer') {
-        if (txn.toFundId === fundId) {
-          inflow += txn.amount;
-        }
-        if (txn.fromFundId === fundId) {
-          outflow += txn.amount;
-        }
-      } else if (txn.kind === 'expense') {
-        for (const deduction of txn.deductions) {
-          if (deduction.fundId === fundId) {
-            outflow += deduction.amount;
-          }
-        }
+  for (const txn of transactions) {
+    if (!inRange(txn, startDate, endDate)) continue;
+    if (txn.kind === 'income' && txn.fundId === fundId) {
+      inflow += txn.amount;
+    } else if (txn.kind === 'transfer') {
+      if (txn.toFundId === fundId) inflow += txn.amount;
+      if (txn.fromFundId === fundId) outflow += txn.amount;
+    } else if (txn.kind === 'expense') {
+      for (const deduction of txn.deductions) {
+        if (deduction.fundId === fundId) outflow += deduction.amount;
       }
-    });
+    } else if (txn.kind === 'adjustment' && txn.fundId === fundId) {
+      if (txn.diff > 0) inflow += txn.diff;
+      else if (txn.diff < 0) outflow += -txn.diff;
+    }
+  }
 
   return { inflow, outflow };
 }

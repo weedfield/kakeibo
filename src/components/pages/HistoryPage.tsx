@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { deleteTransaction } from '../../data/db';
+import { voidTransaction } from '../../data/db';
 import { useAppData } from '../../hooks/useAppData';
 import { useSwipe } from '../../hooks/useSwipe';
 import { formatYen, formatDateWithDay } from '../../core/utils';
@@ -49,7 +49,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
 
   const handleDelete = async () => {
     if (!confirmDeleteId) return;
-    await deleteTransaction(confirmDeleteId);
+    await voidTransaction(confirmDeleteId);
     setConfirmDeleteId(null);
     setSelectedTxn(null);
     await reload();
@@ -62,24 +62,32 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
       return `${funds.find(f => f.id === txn.fundId)?.name} / ${categories.find(c => c.id === txn.categoryId)?.name}`;
     } else if (txn.kind === 'expense') {
       return `${methods.find(m => m.id === txn.methodId)?.name} / ${categories.find(c => c.id === txn.categoryId)?.name}`;
-    } else {
+    } else if (txn.kind === 'transfer') {
       return `${funds.find(f => f.id === txn.fromFundId)?.name} → ${funds.find(f => f.id === txn.toFundId)?.name}`;
+    } else {
+      return `${funds.find(f => f.id === txn.fundId)?.name} の残高を調整`;
     }
+  };
+
+  // 表示用：金額（残高調整は差額を符号付きで）
+  const txnDisplayAmount = (txn: Txn) =>
+    txn.kind === 'adjustment' ? formatYen(txn.diff, { signed: true }) : formatYen(txn.amount);
+
+  const KIND_LABEL: Record<Txn['kind'], string> = {
+    income: '収入', expense: '支出', transfer: '振替', adjustment: '残高調整',
   };
 
   const TxnRow = ({ txn }: { txn: Txn }) => (
     <button className={styles.txnRow} onClick={() => setSelectedTxn(txn)}>
       <div className={styles.txnLeft}>
-        <p className={`${styles.txnKind} ${styles[txn.kind]}`}>
-          {txn.kind === 'income' && '収入'}
-          {txn.kind === 'expense' && '支出'}
-          {txn.kind === 'transfer' && '振替'}
+        <p className={`${styles.txnKind} ${styles[txn.kind] ?? ''}`}>
+          {KIND_LABEL[txn.kind]}
         </p>
         <p className={styles.txnMeta}>{getDetail(txn)}</p>
         {txn.memo && <p className={styles.txnMemo}>{txn.memo}</p>}
       </div>
-      <p className={`${styles.txnAmount} ${styles[txn.kind]}`}>
-        {formatYen(txn.amount)}
+      <p className={`${styles.txnAmount} ${styles[txn.kind] ?? ''}`}>
+        {txnDisplayAmount(txn)}
       </p>
     </button>
   );
@@ -278,15 +286,22 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
             <div className={styles.dragHandle} />
             <div className={styles.detailHeader}>
               <div>
-                <p className={`${styles.detailKind} ${styles[selectedTxn.kind]}`}>
-                  {selectedTxn.kind === 'income' && '収入'}
-                  {selectedTxn.kind === 'expense' && '支出'}
-                  {selectedTxn.kind === 'transfer' && '振替'}
+                <p className={`${styles.detailKind} ${styles[selectedTxn.kind] ?? ''}`}>
+                  {KIND_LABEL[selectedTxn.kind]}
                 </p>
                 <p className={styles.detailDate}>{formatDateWithDay(selectedTxn.date)}</p>
               </div>
-              <p className={styles.detailAmount}>{formatYen(selectedTxn.amount)}</p>
+              <p className={styles.detailAmount}>{txnDisplayAmount(selectedTxn)}</p>
             </div>
+
+            {selectedTxn.kind === 'adjustment' && (
+              <div className={styles.deductionBox}>
+                <div className={styles.deductionRow}>
+                  <span>調整後の残高</span>
+                  <span>{formatYen(selectedTxn.declaredBalance, { signed: true })}</span>
+                </div>
+              </div>
+            )}
 
             {selectedTxn.kind === 'expense' && selectedTxn.deductions.length > 1 && (
               <div className={styles.deductionBox}>
@@ -308,7 +323,9 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
             )}
 
             <div className={styles.detailBtns}>
-              <button className={styles.editBtn} onClick={() => onEditTxn(selectedTxn)}>編集</button>
+              {selectedTxn.kind !== 'adjustment' && (
+                <button className={styles.editBtn} onClick={() => onEditTxn(selectedTxn)}>編集</button>
+              )}
               <button className={styles.deleteBtn2} onClick={() => setConfirmDeleteId(selectedTxn.id)}>削除</button>
             </div>
           </div>

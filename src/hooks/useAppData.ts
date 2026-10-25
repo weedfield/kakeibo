@@ -7,6 +7,7 @@ import {
   getAllBudgets,
   getAllPresets,
 } from '../data/db';
+import { getActiveTransactions } from '../core/logic';
 import type { Fund, PaymentMethod, Category, Txn, Budget, Preset } from '../core/types';
 
 export interface AppData {
@@ -39,7 +40,8 @@ export function useAppData(): AppData {
     setFunds(fundsData);
     setMethods(methodsData);
     setCategories(categoriesData);
-    setTransactions(txnsData);
+    // superseded / voided を除いた有効な取引のみを全画面へ渡す（docs/money-design.md §2.3）
+    setTransactions(getActiveTransactions(txnsData));
     setBudgets(budgetsData);
     setPresets(presetsData);
   }, []);

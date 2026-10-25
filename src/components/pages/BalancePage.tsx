@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { useAppData } from '../../hooks/useAppData';
+import { addTransaction } from '../../data/db';
 import { calculateAllBalances, calculateIncomeTotal, calculateExpenseTotal } from '../../core/logic';
-import { formatYen, getCurrentMonthRange } from '../../core/utils';
+import { formatYen, getCurrentMonthRange, getTodayString, generateId } from '../../core/utils';
+import type { Fund } from '../../core/types';
 import styles from './BalancePage.module.scss';
 
 interface BalancePageProps {
@@ -8,9 +11,40 @@ interface BalancePageProps {
 }
 
 export function BalancePage(_: BalancePageProps) {
-  const { funds, transactions, budgets, categories } = useAppData();
+  const { funds, transactions, budgets, categories, reload } = useAppData();
+
+  const [reconcileFund, setReconcileFund] = useState<Fund | null>(null);
+  const [actualInput, setActualInput] = useState('');
+  const [reconcileMemo, setReconcileMemo] = useState('');
 
   const balances = calculateAllBalances(funds, transactions);
+
+  const openReconcile = (fund: Fund) => {
+    setReconcileFund(fund);
+    setActualInput('');
+    setReconcileMemo('');
+  };
+  const closeReconcile = () => setReconcileFund(null);
+
+  const reconcileComputed = reconcileFund ? (balances.get(reconcileFund.id) ?? 0) : 0;
+  const reconcileActual = actualInput === '' || actualInput === '-' ? null : parseInt(actualInput);
+  const reconcileDiff = reconcileActual === null ? null : reconcileActual - reconcileComputed;
+
+  const saveReconcile = async () => {
+    if (!reconcileFund || reconcileActual === null || reconcileDiff === null || reconcileDiff === 0) return;
+    await addTransaction({
+      id: generateId(),
+      kind: 'adjustment',
+      date: getTodayString(),
+      fundId: reconcileFund.id,
+      declaredBalance: reconcileActual,
+      diff: reconcileDiff,
+      categoryId: null, // 原因不明＝純粋な残高補正（収支除外）
+      memo: reconcileMemo,
+    });
+    closeReconcile();
+    await reload();
+  };
   const { start, end } = getCurrentMonthRange();
   const monthlyIncome = calculateIncomeTotal(transactions, start, end);
   const monthlyExpense = calculateExpenseTotal(transactions, start, end);
@@ -106,12 +140,67 @@ export function BalancePage(_: BalancePageProps) {
           <h2 className={styles.cardHeaderTitle}>資金残高</h2>
         </div>
         {funds.map((fund) => (
-          <div key={fund.id} className={styles.row}>
+          <button key={fund.id} className={styles.rowButton} onClick={() => openReconcile(fund)}>
             <span className={styles.rowLabel}>{fund.name}</span>
             <span className={styles.rowValue}>{formatYen(balances.get(fund.id) ?? 0, { signed: true })}</span>
-          </div>
+          </button>
         ))}
+        <p className={styles.reconcileHint}>タップして実際の残高に合わせる</p>
       </div>
+
+      {reconcileFund && (
+        <div className={styles.sheetOverlay} onClick={closeReconcile}>
+          <div className={styles.sheet} onClick={e => e.stopPropagation()}>
+            <div className={styles.dragHandle} />
+            <p className={styles.sheetTitle}>「{reconcileFund.name}」の残高を調整</p>
+
+            <div className={styles.reconcileRow}>
+              <span>計算上の残高</span>
+              <span>{formatYen(reconcileComputed, { signed: true })}</span>
+            </div>
+
+            <label className={styles.fieldLabel}>実際の残高（円）</label>
+            <input
+              type="number"
+              inputMode="numeric"
+              value={actualInput}
+              onChange={e => setActualInput(e.target.value)}
+              placeholder="実際の残高を入力"
+              className={styles.input}
+              autoFocus
+            />
+
+            {reconcileDiff !== null && reconcileDiff !== 0 && (
+              <div className={styles.reconcileRow}>
+                <span>調整額</span>
+                <span style={{ color: reconcileDiff > 0 ? 'var(--income)' : 'var(--expense)' }}>
+                  {reconcileDiff > 0 ? '+' : ''}{formatYen(reconcileDiff, { signed: true })}
+                </span>
+              </div>
+            )}
+
+            <label className={styles.fieldLabel}>メモ（任意）</label>
+            <input
+              type="text"
+              value={reconcileMemo}
+              onChange={e => setReconcileMemo(e.target.value)}
+              placeholder="ズレの理由など"
+              className={styles.input}
+            />
+
+            <div className={styles.sheetBtns}>
+              <button className={styles.cancelBtn} onClick={closeReconcile}>キャンセル</button>
+              <button
+                className={styles.confirmBtn}
+                onClick={saveReconcile}
+                disabled={reconcileDiff === null || reconcileDiff === 0}
+              >
+                調整する
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

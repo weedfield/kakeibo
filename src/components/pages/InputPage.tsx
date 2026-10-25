@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { addTransaction, updateTransaction, addPreset } from '../../data/db';
+import { addTransaction, supersedeTransaction, addPreset } from '../../data/db';
 import { useAppData } from '../../hooks/useAppData';
 import { computeDeductions, calculateBalance } from '../../core/logic';
 import { generateId, getTodayString, formatYen, getCurrentMonthRange } from '../../core/utils';
 import { NumberPad } from '../molecules/NumberPad';
 import { Chip } from '../atoms/Chip';
-import type { Txn, Preset } from '../../core/types';
+import type { Txn, Preset, ExpenseTxn } from '../../core/types';
 import styles from './InputPage.module.scss';
 
 type InputKind = 'expense' | 'income' | 'transfer';
@@ -43,6 +43,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
 
   useEffect(() => {
     if (!editingTxn) return;
+    if (editingTxn.kind === 'adjustment') return; // 残高調整は入力画面では編集しない
     setKind(editingTxn.kind);
     setAmount(String(editingTxn.amount));
     setLineItems([]);
@@ -108,7 +109,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
       const primaryBalance = calculateBalance(primaryFund, txnsForBalance);
       const deductions = computeDeductions(method, amountNum, primaryBalance);
       txn = {
-        id: isEditing ? editingTxn!.id : generateId(),
+        id: generateId(),
         kind: 'expense',
         date,
         amount: amountNum,
@@ -121,7 +122,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     } else if (kind === 'income') {
       if (!selectedFundId || !selectedIncomeCategoryId) return;
       txn = {
-        id: isEditing ? editingTxn!.id : generateId(),
+        id: generateId(),
         kind: 'income',
         date,
         amount: amountNum,
@@ -132,7 +133,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     } else {
       if (!fromFundId || !toFundId || fromFundId === toFundId) return;
       txn = {
-        id: isEditing ? editingTxn!.id : generateId(),
+        id: generateId(),
         kind: 'transfer',
         date,
         amount: amountNum,
@@ -144,7 +145,8 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
 
     try {
       if (isEditing) {
-        await updateTransaction(txn);
+        // 編集＝差し替え：旧を superseded にして修正後を新 active レコードで追記
+        await supersedeTransaction(editingTxn!.id, txn);
         onEditDone?.();
       } else {
         await addTransaction(txn);
@@ -192,7 +194,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
     if (!budget) return null;
     const { start, end } = getCurrentMonthRange();
     const spent = transactions
-      .filter(t => t.kind === 'expense' && t.date >= start && t.date <= end
+      .filter((t): t is ExpenseTxn => t.kind === 'expense' && t.date >= start && t.date <= end
         && (bySub ? t.subId === categoryId : t.categoryId === categoryId))
       .reduce((s, t) => s + t.amount, 0);
     const remaining = budget.amount - spent;

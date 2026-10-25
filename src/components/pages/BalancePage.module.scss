@@ -136,3 +136,100 @@
   font-size: 0.6875rem;
   color: var(--stone-400);
 }
+
+/* 資金残高行（タップで残高調整） */
+.rowButton {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: none;
+  text-align: left;
+  transition: background-color 0.1s;
+
+  & + & { border-top: 1px solid var(--stone-100); }
+  &:active { background-color: var(--stone-50); }
+}
+
+.reconcileHint {
+  padding: 0.5rem 1rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--stone-400);
+}
+
+/* 残高調整シート */
+.sheetOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 50;
+}
+
+.sheet {
+  width: 100%;
+  max-width: var(--app-max-width);
+  background: #fff;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  padding: 0.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.dragHandle {
+  width: 2.5rem;
+  height: 0.25rem;
+  background: var(--stone-300);
+  border-radius: var(--radius-full);
+  margin: 0 auto 0.25rem;
+}
+
+.sheetTitle { font-size: 1rem; font-weight: 700; color: var(--stone-800); }
+
+.reconcileRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.9375rem;
+  color: var(--stone-600);
+  font-weight: 600;
+}
+
+.fieldLabel { font-size: 0.8125rem; color: var(--stone-500); }
+
+.input {
+  width: 100%;
+  border: 1px solid var(--stone-300);
+  border-radius: var(--radius);
+  padding: 0.625rem 0.75rem;
+  font-size: 1rem;
+  background: #fff;
+
+  &:focus { outline: 2px solid var(--stone-400); outline-offset: 1px; }
+}
+
+.sheetBtns { display: flex; gap: 0.75rem; margin-top: 0.25rem; }
+
+.cancelBtn {
+  flex: 1;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+  color: var(--stone-600);
+  background: var(--stone-100);
+}
+
+.confirmBtn {
+  flex: 1;
+  padding: 0.75rem;
+  border-radius: var(--radius);
+  font-weight: 700;
+  color: #fff;
+  background: var(--stone-700);
+
+  &:disabled { background: var(--stone-300); cursor: not-allowed; }
+}

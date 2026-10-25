@@ -34,8 +34,19 @@ export interface Category {
   archived?: boolean;      // true=取引参照あり削除（論理削除）
 }
 
+// 取引共通フィールド（append-only モデル。詳細は docs/money-design.md §2）
+// status 省略時は "active" とみなす（既存データ後方互換）
+export type TxnStatus = "active" | "superseded" | "voided";
+
+interface TxnBase {
+  status?: TxnStatus;
+  replaces?: string | null;      // このレコードが差し替えた旧レコードの id
+  supersededBy?: string | null;  // superseded のとき差し替え先の id
+  createdAt?: string;            // 登録日時（監査用。表示順には使わない）
+}
+
 // 収入取引
-export interface IncomeTxn {
+export interface IncomeTxn extends TxnBase {
   id: string;
   kind: "income";
   date: string;            // "YYYY-MM-DD"
@@ -46,7 +57,7 @@ export interface IncomeTxn {
 }
 
 // 支出取引
-export interface ExpenseTxn {
+export interface ExpenseTxn extends TxnBase {
   id: string;
   kind: "expense";
   date: string;
@@ -59,7 +70,7 @@ export interface ExpenseTxn {
 }
 
 // 振替取引
-export interface TransferTxn {
+export interface TransferTxn extends TxnBase {
   id: string;
   kind: "transfer";
   date: string;
@@ -69,8 +80,20 @@ export interface TransferTxn {
   memo: string;
 }
 
+// 残高調整取引（辻褄合わせ／現金過不足。詳細は docs/money-design.md §4）
+export interface AdjustmentTxn extends TxnBase {
+  id: string;
+  kind: "adjustment";
+  date: string;
+  fundId: string;
+  declaredBalance: number;    // 宣言した実残高（＝アンカー）
+  diff: number;               // declaredBalance − 宣言時点の計算残高（記帳額・表示/監査用）
+  categoryId: string | null;  // 原因判明時の雑損益カテゴリ（任意）。null=純粋な残高補正（収支除外）
+  memo: string;
+}
+
 // 取引（discriminated union）
-export type Txn = IncomeTxn | ExpenseTxn | TransferTxn;
+export type Txn = IncomeTxn | ExpenseTxn | TransferTxn | AdjustmentTxn;
 
 // 繰り返し取引テンプレート
 export interface RecurringTxn {

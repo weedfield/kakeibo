@@ -14,6 +14,7 @@ import {
   calculateFundFlow,
 } from '../../core/logic';
 import { formatYen } from '../../core/utils';
+import type { IncomeTxn, ExpenseTxn } from '../../core/types';
 import styles from './AnalyticsPage.module.scss';
 
 type PeriodMode = 'month' | 'year';
@@ -155,7 +156,7 @@ export function AnalyticsPage() {
             const isOpen = expandedCategories.has(category.id);
             const childIds = categories.filter(c => c.parentId === category.id).map(c => c.id);
             const categoryTxns = transactions
-              .filter(txn => {
+              .filter((txn): txn is IncomeTxn | ExpenseTxn => {
                 if (txn.date < start || txn.date > end) return false;
                 if (categoryType === 'income') return txn.kind === 'income' && txn.categoryId === category.id;
                 return txn.kind === 'expense' && (txn.categoryId === category.id || childIds.includes(txn.categoryId));
