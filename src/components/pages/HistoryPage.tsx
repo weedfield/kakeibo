@@ -77,8 +77,9 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
     income: '収入', expense: '支出', transfer: '振替', adjustment: '残高調整',
   };
 
-  const TxnRow = ({ txn }: { txn: Txn }) => (
-    <button className={styles.txnRow} onClick={() => setSelectedTxn(txn)}>
+  // コンポーネントではなく関数として呼ぶ（<TxnRow/> だと毎レンダー再マウントの原因になるため）
+  const renderTxnRow = (txn: Txn) => (
+    <button key={txn.id} className={styles.txnRow} onClick={() => setSelectedTxn(txn)}>
       <div className={styles.txnLeft}>
         <p className={`${styles.txnKind} ${styles[txn.kind] ?? ''}`}>
           {KIND_LABEL[txn.kind]}
@@ -117,7 +118,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
                 )}
               </div>
               <div className={styles.dateCard}>
-                {txns.map(txn => <TxnRow key={txn.id} txn={txn} />)}
+                {txns.map(txn => renderTxnRow(txn))}
               </div>
             </div>
           );
@@ -194,7 +195,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
             {selectedTxns.length === 0
               ? <p className={styles.empty}>取引なし</p>
               : <div className={styles.dateCard}>
-                  {selectedTxns.map(txn => <TxnRow key={txn.id} txn={txn} />)}
+                  {selectedTxns.map(txn => renderTxnRow(txn))}
                 </div>
             }
           </div>

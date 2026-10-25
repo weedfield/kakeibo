@@ -1,4 +1,5 @@
-import { getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where } from 'firebase/firestore';
+import { getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, writeBatch } from 'firebase/firestore';
+import { firestoreDb } from './firebase';
 import { col, ref } from './firestore';
 import type { Txn } from '../core/types';
 
@@ -31,8 +32,11 @@ export async function supersedeTransaction(oldId: string, newTxn: Txn): Promise<
     ...newTxn,
     replaces: oldId,
   };
-  await setDoc(ref('transactions', stamped.id), stamped);
-  await updateDoc(ref('transactions', oldId), { status: 'superseded', supersededBy: stamped.id });
+  // 新 active の追記と旧 superseded 化を1トランザクションで（部分適用で二重計上が起きないように）
+  const batch = writeBatch(firestoreDb);
+  batch.set(ref('transactions', stamped.id), stamped);
+  batch.update(ref('transactions', oldId), { status: 'superseded', supersededBy: stamped.id });
+  await batch.commit();
 }
 
 /**

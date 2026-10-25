@@ -83,7 +83,8 @@ export function FundsSettings() {
     }
   };
 
-  const TypeSelector = () => (
+  // コンポーネントではなく関数として呼ぶ（<TypeSelector/> だと毎レンダー再マウントの原因になるため）
+  const renderTypeSelector = () => (
     <div className={styles.segSmall}>
       {FUND_TYPES.map(t => (
         <button key={t} onClick={() => setType(t)}
@@ -121,7 +122,7 @@ export function FundsSettings() {
           </div>
           <div>
             <label className={styles.fieldLabel}>種別</label>
-            <TypeSelector />
+            {renderTypeSelector()}
           </div>
           <div>
             <label className={styles.fieldLabel}>初期残高（円）</label>
@@ -150,7 +151,7 @@ export function FundsSettings() {
             </div>
             <div>
               <label className={styles.fieldLabel}>種別</label>
-              <TypeSelector />
+              {renderTypeSelector()}
             </div>
             <div>
               <label className={styles.fieldLabel}>初期残高（円）</label>
