@@ -1,24 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
-  getAllRecurringTxns,
-  getAllFunds,
-  getAllPaymentMethods,
-  getAllCategories,
   addRecurringTxn,
   updateRecurringTxn,
   deleteRecurringTxn,
 } from '../../../data/db';
+import { useAppData } from '../../../hooks/useAppData';
 import { generateId, formatYen } from '../../../core/utils';
-import type { Fund, PaymentMethod, Category, RecurringTxn } from '../../../core/types';
+import type { RecurringTxn } from '../../../core/types';
 import styles from './settings.module.scss';
 
 type RecurringKind = 'expense' | 'income' | 'transfer';
 
 export function RecurringSettings() {
-  const [items, setItems] = useState<RecurringTxn[]>([]);
-  const [funds, setFunds] = useState<Fund[]>([]);
-  const [methods, setMethods] = useState<PaymentMethod[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { recurringTxns, funds, methods, categories, reload } = useAppData();
+  const items = [...recurringTxns].sort((a, b) => a.dayOfMonth - b.dayOfMonth);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<RecurringTxn | null>(null);
 
@@ -34,18 +29,6 @@ export function RecurringSettings() {
   const [incomeCategoryId, setIncomeCategoryId] = useState('');
   const [fromFundId, setFromFundId] = useState('');
   const [toFundId, setToFundId] = useState('');
-
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    const [itemsData, fundsData, methodsData, categoriesData] = await Promise.all([
-      getAllRecurringTxns(), getAllFunds(), getAllPaymentMethods(), getAllCategories(),
-    ]);
-    setItems(itemsData.sort((a, b) => a.dayOfMonth - b.dayOfMonth));
-    setFunds(fundsData);
-    setMethods(methodsData);
-    setCategories(categoriesData);
-  };
 
   const resetForm = () => {
     setLabel(''); setKind('expense'); setDayOfMonth(''); setAmount(''); setMemo('');
@@ -83,7 +66,7 @@ export function RecurringSettings() {
     });
     resetForm();
     setShowForm(false);
-    await loadData();
+    await reload();
   };
 
   const handleEditSave = async () => {
@@ -93,7 +76,7 @@ export function RecurringSettings() {
     if (isNaN(amountNum) || amountNum <= 0 || !isDayValid(dayOfMonth)) return;
     await updateRecurringTxn({ ...editingItem, label: label.trim(), amount: amountNum, dayOfMonth: day, memo });
     setEditingItem(null);
-    await loadData();
+    await reload();
   };
 
   const openEdit = (item: RecurringTxn) => {
@@ -108,7 +91,7 @@ export function RecurringSettings() {
     if (confirm(`「${item.label}」を削除しますか？`)) {
       await deleteRecurringTxn(item.id);
       setEditingItem(null);
-      await loadData();
+      await reload();
     }
   };
 

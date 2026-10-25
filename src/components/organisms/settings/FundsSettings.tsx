@@ -1,12 +1,6 @@
-import { useState, useEffect } from 'react';
-import {
-  getAllFunds,
-  getAllPaymentMethods,
-  getAllTransactions,
-  addFund,
-  updateFund,
-  deleteFund,
-} from '../../../data/db';
+import { useState } from 'react';
+import { addFund, updateFund, deleteFund } from '../../../data/db';
+import { useAppData } from '../../../hooks/useAppData';
 import { calculateAllBalances } from '../../../core/logic';
 import { generateId, formatYen } from '../../../core/utils';
 import type { Fund, FundType } from '../../../core/types';
@@ -21,28 +15,17 @@ const FUND_TYPE_LABEL: Record<FundType, string> = {
 const FUND_TYPES: FundType[] = ['cash', 'bank', 'prepaid'];
 
 export function FundsSettings() {
-  const [funds, setFunds] = useState<Fund[]>([]);
-  const [balances, setBalances] = useState<Map<string, number>>(new Map());
-  const [referencedIds, setReferencedIds] = useState<Set<string>>(new Set());
+  const { funds, methods, transactions, reload } = useAppData();
+  const balances = calculateAllBalances(funds, transactions);
+  const referencedIds = new Set(
+    methods.flatMap(m => [m.primaryFundId, m.fallbackFundId].filter((id): id is string => !!id))
+  );
+
   const [showForm, setShowForm] = useState(false);
   const [editingFund, setEditingFund] = useState<Fund | null>(null);
   const [name, setName] = useState('');
   const [type, setType] = useState<FundType>('bank');
   const [initialBalance, setInitialBalance] = useState('');
-
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    const [fundsData, methodsData, txnsData] = await Promise.all([
-      getAllFunds(), getAllPaymentMethods(), getAllTransactions(),
-    ]);
-    setFunds(fundsData);
-    setBalances(calculateAllBalances(fundsData, txnsData));
-    const refs = new Set(methodsData.flatMap(m =>
-      [m.primaryFundId, m.fallbackFundId].filter((id): id is string => !!id)
-    ));
-    setReferencedIds(refs);
-  };
 
   const resetForm = () => { setName(''); setType('bank'); setInitialBalance(''); };
 
@@ -55,7 +38,7 @@ export function FundsSettings() {
     });
     resetForm();
     setShowForm(false);
-    await loadData();
+    await reload();
   };
 
   const handleEditStart = (fund: Fund) => {
@@ -71,7 +54,7 @@ export function FundsSettings() {
     if (!editingFund || !name.trim()) return;
     await updateFund({ ...editingFund, name: name.trim(), type, initialBalance: parseInt(initialBalance) || 0 });
     handleEditClose();
-    await loadData();
+    await reload();
   };
 
   const handleDelete = async (fund: Fund) => {
@@ -79,7 +62,7 @@ export function FundsSettings() {
     if (confirm(`「${fund.name}」を削除しますか？`)) {
       await deleteFund(fund.id);
       handleEditClose();
-      await loadData();
+      await reload();
     }
   };
 

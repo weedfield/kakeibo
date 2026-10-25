@@ -1,25 +1,23 @@
 import { useState, useEffect, Fragment } from 'react';
-import { getAllCategories, getAllBudgets, setBudget, deleteBudget } from '../../../data/db';
+import { setBudget, deleteBudget } from '../../../data/db';
+import { useAppData } from '../../../hooks/useAppData';
 import type { Category } from '../../../core/types';
 import styles from './settings.module.scss';
 
 export function BudgetsSettings() {
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { categories, budgets, reload } = useAppData();
   const [drafts, setDrafts] = useState<Map<string, string>>(new Map());
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    const [fetchedCategories, buds] = await Promise.all([getAllCategories(), getAllBudgets()]);
-    setCategories(fetchedCategories);
+  // 共有データから下書きを初期化（空の初期描画が出ないよう provider の値を使う）
+  useEffect(() => {
     const draftMap = new Map<string, string>();
-    fetchedCategories.filter(c => c.type === 'expense').forEach(category => {
-      const b = buds.find(b => b.categoryId === category.id);
+    categories.filter(c => c.type === 'expense').forEach(category => {
+      const b = budgets.find(b => b.categoryId === category.id);
       draftMap.set(category.id, b ? String(b.amount) : '');
     });
     setDrafts(draftMap);
-  };
+  }, [categories, budgets]);
 
   const handleSave = async () => {
     const expenseCategories = categories.filter(c => c.type === 'expense');
@@ -33,6 +31,7 @@ export function BudgetsSettings() {
         await deleteBudget(id);
       }
     }));
+    await reload();
     setSaved(true);
     setTimeout(() => setSaved(false), 1500);
   };

@@ -18,11 +18,11 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
-  getAllCategories,
   addCategory,
   updateCategory,
   deleteCategory,
 } from '../../../data/db';
+import { useAppData } from '../../../hooks/useAppData';
 import { IconChevronDown } from '../../atoms/Icon';
 import { generateId } from '../../../core/utils';
 import type { Category, CategoryType } from '../../../core/types';
@@ -96,7 +96,10 @@ function SortableChildRow({ category, onEdit }: ChildRowProps) {
 // ─── メインコンポーネント ─────────────────────────────────────
 
 export function CategoriesSettings() {
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { categories: sharedCategories, reload } = useAppData();
+  // ドラッグ中の楽観更新のためローカルに持ち、共有データの更新で同期する（初期値が埋まるのでちらつかない）
+  const [categories, setCategories] = useState<Category[]>(sharedCategories);
+  useEffect(() => { setCategories(sharedCategories); }, [sharedCategories]);
   const [viewType, setViewType] = useState<CategoryType>('expense');
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -111,10 +114,6 @@ export function CategoriesSettings() {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } }),
   );
-
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => setCategories(await getAllCategories());
 
   const active = categories.filter(c => !c.archived);
   const parentCategories = sorted(active.filter(c => c.type === viewType && !c.parentId));
@@ -140,6 +139,7 @@ export function CategoriesSettings() {
         return [...rest, ...reordered];
       });
       await Promise.all(reordered.map(c => updateCategory(c)));
+      await reload();
     } else {
       const activeChild = categories.find(c => c.id === active.id);
       if (!activeChild?.parentId) return;
@@ -153,6 +153,7 @@ export function CategoriesSettings() {
         return [...rest, ...reordered];
       });
       await Promise.all(reordered.map(c => updateCategory(c)));
+      await reload();
     }
   };
 
@@ -168,7 +169,7 @@ export function CategoriesSettings() {
       order: 0,
     });
     setName(''); setParentId(null); setShowForm(false);
-    await loadData();
+    await reload();
   };
 
   // ─── 編集 ───
@@ -185,7 +186,7 @@ export function CategoriesSettings() {
     if (!editingCategory || !name.trim()) return;
     await updateCategory({ ...editingCategory, name: name.trim(), parentId: editParentId });
     handleEditClose();
-    await loadData();
+    await reload();
   };
 
   const handleDelete = async (category: Category) => {
@@ -196,7 +197,7 @@ export function CategoriesSettings() {
     if (confirm(msg)) {
       await deleteCategory(category.id);
       handleEditClose();
-      await loadData();
+      await reload();
     }
   };
 

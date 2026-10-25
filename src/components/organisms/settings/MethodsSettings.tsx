@@ -1,18 +1,16 @@
 import { useState, useEffect } from 'react';
 import {
-  getAllPaymentMethods,
-  getAllFunds,
   addPaymentMethod,
   updatePaymentMethod,
   deletePaymentMethod,
 } from '../../../data/db';
+import { useAppData } from '../../../hooks/useAppData';
 import { generateId } from '../../../core/utils';
-import type { Fund, PaymentMethod, SplitMode } from '../../../core/types';
+import type { PaymentMethod, SplitMode } from '../../../core/types';
 import styles from './settings.module.scss';
 
 export function MethodsSettings() {
-  const [methods, setMethods] = useState<PaymentMethod[]>([]);
-  const [funds, setFunds] = useState<Fund[]>([]);
+  const { methods, funds, reload } = useAppData();
   const [showForm, setShowForm] = useState(false);
   const [editingMethod, setEditingMethod] = useState<PaymentMethod | null>(null);
   const [name, setName] = useState('');
@@ -20,19 +18,10 @@ export function MethodsSettings() {
   const [splitMode, setSplitMode] = useState<SplitMode>('single');
   const [fallbackFundId, setFallbackFundId] = useState('');
 
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    const [methodsData, fundsData] = await Promise.all([
-      getAllPaymentMethods(),
-      getAllFunds(),
-    ]);
-    setMethods(methodsData);
-    setFunds(fundsData);
-    if (fundsData.length > 0) {
-      setPrimaryFundId(prev => prev || fundsData[0].id);
-    }
-  };
+  // 連携資金の初期選択（未選択なら先頭を入れておく）
+  useEffect(() => {
+    if (funds.length > 0) setPrimaryFundId(prev => prev || funds[0].id);
+  }, [funds]);
 
   const getFundName = (fundId: string) =>
     funds.find(f => f.id === fundId)?.name || '不明';
@@ -55,7 +44,7 @@ export function MethodsSettings() {
     });
     resetForm();
     setShowForm(false);
-    await loadData();
+    await reload();
   };
 
   const handleEditStart = (method: PaymentMethod) => {
@@ -80,14 +69,14 @@ export function MethodsSettings() {
       fallbackFundId: splitMode === 'chargeFirst' ? fallbackFundId : null,
     });
     handleEditClose();
-    await loadData();
+    await reload();
   };
 
   const handleDelete = async (method: PaymentMethod) => {
     if (confirm(`「${method.name}」を削除しますか？`)) {
       await deletePaymentMethod(method.id);
       handleEditClose();
-      await loadData();
+      await reload();
     }
   };
 

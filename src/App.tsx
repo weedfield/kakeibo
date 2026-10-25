@@ -12,13 +12,12 @@ import { AnalyticsPage } from './components/pages/AnalyticsPage'
 import { SettingsPage } from './components/pages/SettingsPage'
 import { LoginPage } from './components/pages/LoginPage'
 import { IOSInstallBanner } from './components/layout/IOSInstallBanner'
+import { AppDataProvider, useAppData } from './hooks/useAppData'
 import type { Txn } from './core/types'
 import styles from './App.module.scss'
 
 function App() {
-  const [currentTab, setCurrentTab] = useState('balance')
   const [isInitialized, setIsInitialized] = useState(false)
-  const [editingTxn, setEditingTxn] = useState<Txn | null>(null)
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [isHidden, setIsHidden] = useState(false)
 
@@ -27,16 +26,6 @@ function App() {
     document.addEventListener('visibilitychange', handler)
     return () => document.removeEventListener('visibilitychange', handler)
   }, [])
-
-  const handleTabChange = (tab: string) => {
-    if (tab !== 'input') setEditingTxn(null)
-    setCurrentTab(tab)
-  }
-
-  const handleEditTxn = (txn: Txn) => {
-    setEditingTxn(txn)
-    setCurrentTab('input')
-  }
 
   useEffect(() => {
     return onAuthStateChanged(auth, (u) => {
@@ -67,6 +56,40 @@ function App() {
     return <div className={styles.loading}>読み込み中...</div>
   }
 
+  return (
+    <AppDataProvider>
+      <AuthedApp isHidden={isHidden} />
+    </AppDataProvider>
+  )
+}
+
+const TAB_LABELS: Record<string, string> = {
+  balance: '残高',
+  history: '履歴',
+  input: '入力',
+  analytics: '集計',
+  settings: '設定',
+}
+
+// 認証後の本体。データ Provider の内側で動くので useAppData が使える。
+function AuthedApp({ isHidden }: { isHidden: boolean }) {
+  const { loading, reload } = useAppData()
+  const [currentTab, setCurrentTab] = useState('balance')
+  const [editingTxn, setEditingTxn] = useState<Txn | null>(null)
+
+  // 初回ロード＋タブ切替ごとに裏で最新化（キャッシュ描画のままなのでちらつかない）
+  useEffect(() => { reload() }, [currentTab, reload])
+
+  const handleTabChange = (tab: string) => {
+    if (tab !== 'input') setEditingTxn(null)
+    setCurrentTab(tab)
+  }
+
+  const handleEditTxn = (txn: Txn) => {
+    setEditingTxn(txn)
+    setCurrentTab('input')
+  }
+
   const renderScreen = () => {
     switch (currentTab) {
       case 'balance':
@@ -84,12 +107,8 @@ function App() {
     }
   }
 
-  const TAB_LABELS: Record<string, string> = {
-    balance: '残高',
-    history: '履歴',
-    input: '入力',
-    analytics: '集計',
-    settings: '設定',
+  if (loading) {
+    return <div className={styles.loading}>読み込み中...</div>
   }
 
   return (

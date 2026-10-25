@@ -1,20 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
-  getAllPresets,
-  getAllPaymentMethods,
-  getAllCategories,
   addPreset,
   updatePreset,
   deletePreset,
 } from '../../../data/db';
+import { useAppData } from '../../../hooks/useAppData';
 import { generateId, formatYen } from '../../../core/utils';
-import type { Preset, PaymentMethod, Category } from '../../../core/types';
+import type { Preset } from '../../../core/types';
 import styles from './settings.module.scss';
 
 export function PresetsSettings() {
-  const [presets, setPresets] = useState<Preset[]>([]);
-  const [methods, setMethods] = useState<PaymentMethod[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const { presets, methods, categories, reload } = useAppData();
   const [showForm, setShowForm] = useState(false);
   const [editingPreset, setEditingPreset] = useState<Preset | null>(null);
   const [name, setName] = useState('');
@@ -22,19 +18,6 @@ export function PresetsSettings() {
   const [categoryId, setCategoryId] = useState('');
   const [subId, setSubId] = useState('');
   const [defaultAmount, setDefaultAmount] = useState('');
-
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    const [presetsData, methodsData, categoriesData] = await Promise.all([
-      getAllPresets(),
-      getAllPaymentMethods(),
-      getAllCategories(),
-    ]);
-    setPresets(presetsData);
-    setMethods(methodsData);
-    setCategories(categoriesData);
-  };
 
   const activeCategories = categories.filter(c => !c.archived);
   const parentCategories = activeCategories.filter(c => c.type === 'expense' && !c.parentId);
@@ -63,7 +46,7 @@ export function PresetsSettings() {
     });
     resetForm();
     setShowForm(false);
-    await loadData();
+    await reload();
   };
 
   const handleEditStart = (preset: Preset) => {
@@ -89,14 +72,14 @@ export function PresetsSettings() {
       defaultAmount: parseAmount(),
     });
     handleEditClose();
-    await loadData();
+    await reload();
   };
 
   const handleDelete = async (preset: Preset) => {
     if (confirm(`「${preset.name}」を削除しますか？`)) {
       await deletePreset(preset.id);
       handleEditClose();
-      await loadData();
+      await reload();
     }
   };
 
