@@ -35,6 +35,7 @@ npm run build   # 本番ビルド
 | ドキュメント | 内容 |
 |---|---|
 | [`CLAUDE.md`](./CLAUDE.md) | プロダクト仕様（何を作るか）＋ AI向け作業指示 |
+| [`docs/architecture.md`](./docs/architecture.md) | 実装の構造（どう組まれているか：画面一覧・機能一覧・レイヤー構成・データフロー・セキュリティモデル） |
 | [`docs/money-design.md`](./docs/money-design.md) | お金の会計モデルの設計思想（なぜそう作るか：append-only・残高アンカー・辻褄合わせ） |
 
 ## データモデル概要
