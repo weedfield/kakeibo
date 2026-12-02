@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { voidTransaction } from '../../data/db';
 import { useAppData } from '../../hooks/useAppData';
 import { useSwipe } from '../../hooks/useSwipe';
@@ -8,31 +9,55 @@ import styles from './HistoryPage.module.scss';
 
 type ViewMode = 'calendar' | 'list' | 'year';
 
-interface HistoryPageProps {
-  onEditTxn: (txn: Txn) => void;
-}
-
 const DAY_LABELS = ['日', '月', '火', '水', '木', '金', '土'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export function HistoryPage({ onEditTxn }: HistoryPageProps) {
+export function HistoryPage() {
   const now = new Date();
-  const [viewMode, setViewMode] = useState<ViewMode>('list');
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // 表示状態は URL に保持（戻ると復元される）
+  const viewMode = (searchParams.get('view') as ViewMode) || 'list';
+  const year = Number(searchParams.get('y')) || now.getFullYear();
+  const month = Number(searchParams.get('m')) || now.getMonth() + 1;
+
+  // クエリを部分更新するヘルパ。画面内の切替は replace で履歴を汚さない。
+  const setParams = (updates: Record<string, string | number | null>, replace = true) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === null) next.delete(key); else next.set(key, String(value));
+      }
+      return next;
+    }, { replace });
+  };
+  const setViewMode = (v: ViewMode) => setParams({ view: v });
+
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [selectedTxn, setSelectedTxn] = useState<Txn | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const { transactions: allTransactions, funds, methods, categories, reload } = useAppData();
 
+  // 集計などから ?txn=<id> で遷移してきたら詳細シートを開き、クエリは消費して消す
+  const txnParam = searchParams.get('txn');
+  useEffect(() => {
+    if (!txnParam) return;
+    const target = allTransactions.find(t => t.id === txnParam);
+    if (target) setSelectedTxn(target);
+    setParams({ txn: null });
+    // txnParam の出現時のみ処理すればよい
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txnParam]);
+
   const goToPrev = () => {
-    if (viewMode === 'year') { setYear(y => y - 1); return; }
-    if (month === 1) { setYear(y => y - 1); setMonth(12); } else setMonth(m => m - 1);
+    if (viewMode === 'year') { setParams({ y: year - 1 }); return; }
+    if (month === 1) setParams({ y: year - 1, m: 12 }); else setParams({ m: month - 1 });
   };
   const goToNext = () => {
-    if (viewMode === 'year') { setYear(y => y + 1); return; }
-    if (month === 12) { setYear(y => y + 1); setMonth(1); } else setMonth(m => m + 1);
+    if (viewMode === 'year') { setParams({ y: year + 1 }); return; }
+    if (month === 12) setParams({ y: year + 1, m: 1 }); else setParams({ m: month + 1 });
   };
 
   const swipeHandlers = useSwipe(goToNext, goToPrev);
@@ -225,7 +250,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
             <button
               key={m}
               className={styles.yearRow}
-              onClick={() => { setMonth(m); setViewMode('list'); }}
+              onClick={() => setParams({ m, view: 'list' })}
             >
               <span className={styles.yearMonth}>{m}月</span>
               <span className={`${styles.yearIncome} ${income === 0 ? styles.muted : ''}`}>
@@ -325,7 +350,7 @@ export function HistoryPage({ onEditTxn }: HistoryPageProps) {
 
             <div className={styles.detailBtns}>
               {selectedTxn.kind !== 'adjustment' && (
-                <button className={styles.editBtn} onClick={() => onEditTxn(selectedTxn)}>編集</button>
+                <button className={styles.editBtn} onClick={() => navigate(`/input?edit=${selectedTxn.id}`)}>編集</button>
               )}
               <button className={styles.deleteBtn2} onClick={() => setConfirmDeleteId(selectedTxn.id)}>削除</button>
             </div>

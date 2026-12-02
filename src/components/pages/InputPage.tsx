@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { addTransaction, supersedeTransaction, addPreset } from '../../data/db';
 import { useAppData } from '../../hooks/useAppData';
 import { computeDeductions, calculateBalance } from '../../core/logic';
@@ -10,12 +11,11 @@ import styles from './InputPage.module.scss';
 
 type InputKind = 'expense' | 'income' | 'transfer';
 
-interface InputPageProps {
-  editingTxn?: Txn | null;
-  onEditDone?: () => void;
-}
+export function InputPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const editId = searchParams.get('edit');
 
-export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
   const [kind, setKind] = useState<InputKind>('expense');
   const [amount, setAmount] = useState('');
   const [lineItems, setLineItems] = useState<number[]>([]);
@@ -36,12 +36,17 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
 
   const { funds, methods, categories, transactions, budgets, presets, reload } = useAppData();
 
+  // 編集対象は URL の ?edit=<id> から引く（id 指定なら新規入力）
+  const editingTxn = editId ? transactions.find((t) => t.id === editId) ?? null : null;
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 1000);
   };
 
+  // editId が変わったときだけフォームへ投入する（transactions の再取得では再投入しない）
   useEffect(() => {
+    const editingTxn = editId ? transactions.find((t) => t.id === editId) : null;
     if (!editingTxn) return;
     if (editingTxn.kind === 'adjustment') return; // 残高調整は入力画面では編集しない
     setKind(editingTxn.kind);
@@ -60,7 +65,9 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
       setFromFundId(editingTxn.fromFundId);
       setToFundId(editingTxn.toFundId);
     }
-  }, [editingTxn]);
+    // editId のみに依存（lookup は effect 内で実施）
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editId]);
 
   const currentNum = parseInt(amount) || 0;
   const totalAmount = lineItems.reduce((s, n) => s + n, 0) + currentNum;
@@ -147,7 +154,7 @@ export function InputPage({ editingTxn, onEditDone }: InputPageProps) {
       if (isEditing) {
         // 編集＝差し替え：旧を superseded にして修正後を新 active レコードで追記
         await supersedeTransaction(editingTxn!.id, txn);
-        onEditDone?.();
+        navigate('/history');
       } else {
         await addTransaction(txn);
         resetForm();

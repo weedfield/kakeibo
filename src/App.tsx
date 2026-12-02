@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { onAuthStateChanged } from 'firebase/auth'
 import type { User } from 'firebase/auth'
 import { auth } from './data/firebase'
@@ -13,7 +14,6 @@ import { SettingsPage } from './components/pages/SettingsPage'
 import { LoginPage } from './components/pages/LoginPage'
 import { IOSInstallBanner } from './components/layout/IOSInstallBanner'
 import { AppDataProvider, useAppData } from './hooks/useAppData'
-import type { Txn } from './core/types'
 import styles from './App.module.scss'
 
 function App() {
@@ -58,54 +58,28 @@ function App() {
 
   return (
     <AppDataProvider>
-      <AuthedApp isHidden={isHidden} />
+      <HashRouter>
+        <AuthedApp isHidden={isHidden} />
+      </HashRouter>
     </AppDataProvider>
   )
 }
 
-const TAB_LABELS: Record<string, string> = {
-  balance: '残高',
-  history: '履歴',
-  input: '入力',
-  analytics: '集計',
-  settings: '設定',
+const PAGE_TITLES: Record<string, string> = {
+  '/balance': '残高',
+  '/history': '履歴',
+  '/input': '入力',
+  '/analytics': '集計',
+  '/settings': '設定',
 }
 
-// 認証後の本体。データ Provider の内側で動くので useAppData が使える。
+// 認証後の本体。データ Provider・Router の内側で動くので useAppData / router hooks が使える。
 function AuthedApp({ isHidden }: { isHidden: boolean }) {
   const { loading, reload } = useAppData()
-  const [currentTab, setCurrentTab] = useState('balance')
-  const [editingTxn, setEditingTxn] = useState<Txn | null>(null)
+  const location = useLocation()
 
-  // 初回ロード＋タブ切替ごとに裏で最新化（キャッシュ描画のままなのでちらつかない）
-  useEffect(() => { reload() }, [currentTab, reload])
-
-  const handleTabChange = (tab: string) => {
-    if (tab !== 'input') setEditingTxn(null)
-    setCurrentTab(tab)
-  }
-
-  const handleEditTxn = (txn: Txn) => {
-    setEditingTxn(txn)
-    setCurrentTab('input')
-  }
-
-  const renderScreen = () => {
-    switch (currentTab) {
-      case 'balance':
-        return <BalancePage onNavigate={setCurrentTab} />
-      case 'history':
-        return <HistoryPage onEditTxn={handleEditTxn} />
-      case 'input':
-        return <InputPage editingTxn={editingTxn} onEditDone={() => { setEditingTxn(null); setCurrentTab('history'); }} />
-      case 'analytics':
-        return <AnalyticsPage />
-      case 'settings':
-        return <SettingsPage />
-      default:
-        return <BalancePage onNavigate={setCurrentTab} />
-    }
-  }
+  // 初回ロード＋ルート遷移ごとに裏で最新化（キャッシュ描画のままなのでちらつかない）
+  useEffect(() => { reload() }, [location.pathname, reload])
 
   if (loading) {
     return <div className={styles.loading}>読み込み中...</div>
@@ -122,14 +96,22 @@ function AuthedApp({ isHidden }: { isHidden: boolean }) {
         <header className={styles.header}>
           <div className={styles.headerInner}>
             <h1 className={styles.logo}>Kakeibo</h1>
-            <span className={styles.pageTitle}>{TAB_LABELS[currentTab]}</span>
+            <span className={styles.pageTitle}>{PAGE_TITLES[location.pathname] ?? ''}</span>
           </div>
         </header>
         <div className={styles.app}>
           <main className={styles.main}>
-            {renderScreen()}
+            <Routes>
+              <Route path="/" element={<Navigate to="/balance" replace />} />
+              <Route path="/balance" element={<BalancePage />} />
+              <Route path="/history" element={<HistoryPage />} />
+              <Route path="/input" element={<InputPage />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/balance" replace />} />
+            </Routes>
           </main>
-          <BottomNav currentTab={currentTab} onTabChange={handleTabChange} />
+          <BottomNav />
         </div>
       </div>
       <IOSInstallBanner />

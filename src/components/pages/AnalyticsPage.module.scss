@@ -256,11 +256,17 @@
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
+  width: 100%;
   padding: 0.5rem 0;
+  border: none;
   border-bottom: 1px solid var(--stone-100);
+  background: none;
   font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
 
   &:last-child { border-bottom: none; }
+  &:active { background: var(--stone-50); }
 }
 
 .accordionDate   { color: var(--stone-400); flex-shrink: 0; font-size: 0.75rem; }

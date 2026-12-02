@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppData } from '../../hooks/useAppData';
 import { useSwipe } from '../../hooks/useSwipe';
 import { DonutChart } from '../molecules/DonutChart';
@@ -47,11 +48,29 @@ function getYearRange(year: number): { start: string; end: string } {
 
 export function AnalyticsPage() {
   const now = new Date();
-  const [periodMode, setPeriodMode] = useState<PeriodMode>('month');
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [viewMode, setViewMode] = useState<ViewMode>('monthly');
-  const [categoryViewType, setCategoryViewType] = useState<'income' | 'expense'>('expense');
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // 期間・ビューは URL に保持（戻ると復元される）。展開中アコーディオンのみローカル。
+  const periodMode = (searchParams.get('period') as PeriodMode) || 'month';
+  const year = Number(searchParams.get('y')) || now.getFullYear();
+  const month = Number(searchParams.get('m')) || now.getMonth() + 1;
+  const viewMode = (searchParams.get('view') as ViewMode) || 'monthly';
+  const categoryViewType = (searchParams.get('ctype') as 'income' | 'expense') || 'expense';
+
+  const setParams = (updates: Record<string, string | number | null>, replace = true) => {
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      for (const [key, value] of Object.entries(updates)) {
+        if (value === null) next.delete(key); else next.set(key, String(value));
+      }
+      return next;
+    }, { replace });
+  };
+  const setPeriodMode = (v: PeriodMode) => setParams({ period: v });
+  const setViewMode = (v: ViewMode) => setParams({ view: v });
+  const setCategoryViewType = (v: 'income' | 'expense') => setParams({ ctype: v });
+
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
 
   const toggleCategory = (id: string) => {
@@ -60,6 +79,12 @@ export function AnalyticsPage() {
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
+  };
+
+  // 項目行タップ → 履歴へ遷移し、その取引の詳細シートを開く
+  const showTxnDetail = (txn: IncomeTxn | ExpenseTxn) => {
+    const [y, m] = txn.date.split('-');
+    navigate(`/history?view=list&y=${Number(y)}&m=${Number(m)}&txn=${txn.id}`);
   };
 
   const { funds, methods, categories, transactions } = useAppData();
@@ -73,19 +98,17 @@ export function AnalyticsPage() {
 
   const goToPrev = () => {
     if (periodMode === 'month') {
-      if (month === 1) { setYear(y => y - 1); setMonth(12); }
-      else setMonth(m => m - 1);
+      if (month === 1) setParams({ y: year - 1, m: 12 }); else setParams({ m: month - 1 });
     } else {
-      setYear(y => y - 1);
+      setParams({ y: year - 1 });
     }
   };
 
   const goToNext = () => {
     if (periodMode === 'month') {
-      if (month === 12) { setYear(y => y + 1); setMonth(1); }
-      else setMonth(m => m + 1);
+      if (month === 12) setParams({ y: year + 1, m: 1 }); else setParams({ m: month + 1 });
     } else {
-      setYear(y => y + 1);
+      setParams({ y: year + 1 });
     }
   };
 
@@ -191,7 +214,11 @@ export function AnalyticsPage() {
                       const label = subCategory ? subCategory.name : (txn.memo || '─');
                       const sub = subCategory && txn.memo ? txn.memo : null;
                       return (
-                        <div key={txn.id} className={styles.accordionRow}>
+                        <button
+                          key={txn.id}
+                          className={styles.accordionRow}
+                          onClick={() => showTxnDetail(txn)}
+                        >
                           <span className={styles.accordionDate}>{parseInt(mm)}月{parseInt(dd)}日</span>
                           <span className={styles.accordionLabel}>
                             {label}
@@ -200,7 +227,7 @@ export function AnalyticsPage() {
                           <span className={`${styles.accordionAmount} ${categoryType === 'income' ? styles.income : styles.expense}`}>
                             {formatYen(txn.amount)}
                           </span>
-                        </div>
+                        </button>
                       );
                     })}
                   </div>

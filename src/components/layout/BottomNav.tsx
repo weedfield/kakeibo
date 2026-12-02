@@ -1,46 +1,48 @@
+import { useNavigate, useLocation } from 'react-router-dom';
 import { IconBalance, IconHistory, IconPlus, IconAnalytics, IconSettings } from '../atoms/Icon';
 import styles from './BottomNav.module.scss'
 
-interface BottomNavProps {
-  currentTab: string;
-  onTabChange: (tab: string) => void;
-}
+export function BottomNav() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
 
-export function BottomNav({ currentTab, onTabChange }: BottomNavProps) {
   const tabs = [
-    { id: 'balance',   Icon: IconBalance,   label: '残高' },
-    { id: 'history',   Icon: IconHistory,   label: '履歴' },
-    { id: 'analytics', Icon: IconAnalytics, label: '集計' },
-    { id: 'settings',  Icon: IconSettings,  label: '設定' },
+    { path: '/balance',   Icon: IconBalance,   label: '残高' },
+    { path: '/history',   Icon: IconHistory,   label: '履歴' },
+    { path: '/analytics', Icon: IconAnalytics, label: '集計' },
+    { path: '/settings',  Icon: IconSettings,  label: '設定' },
   ]
+
+  // クエリ違いでもタブは同一扱いにしたいので pathname の前方一致で判定
+  const isActive = (path: string) => pathname === path;
 
   return (
     <nav className={styles.nav}>
       <div className={styles.inner}>
-        {tabs.slice(0, 2).map(({ id, Icon, label }) => (
+        {tabs.slice(0, 2).map(({ path, Icon, label }) => (
           <button
-            key={id}
-            onClick={() => onTabChange(id)}
-            className={`${styles.tabBtn} ${currentTab === id ? styles.active : ''}`}
+            key={path}
+            onClick={() => navigate(path)}
+            className={`${styles.tabBtn} ${isActive(path) ? styles.active : ''}`}
           >
-            <Icon size={22} strokeWidth={currentTab === id ? 2 : 1.5} />
+            <Icon size={22} strokeWidth={isActive(path) ? 2 : 1.5} />
             <span className={styles.tabLabel}>{label}</span>
           </button>
         ))}
 
-        <button onClick={() => onTabChange('input')} className={styles.addBtn}>
-          <div className={`${styles.addBtnInner} ${currentTab === 'input' ? styles.active : ''}`}>
+        <button onClick={() => navigate('/input')} className={styles.addBtn}>
+          <div className={`${styles.addBtnInner} ${isActive('/input') ? styles.active : ''}`}>
             <IconPlus size={26} />
           </div>
         </button>
 
-        {tabs.slice(2).map(({ id, Icon, label }) => (
+        {tabs.slice(2).map(({ path, Icon, label }) => (
           <button
-            key={id}
-            onClick={() => onTabChange(id)}
-            className={`${styles.tabBtn} ${currentTab === id ? styles.active : ''}`}
+            key={path}
+            onClick={() => navigate(path)}
+            className={`${styles.tabBtn} ${isActive(path) ? styles.active : ''}`}
           >
-            <Icon size={22} strokeWidth={currentTab === id ? 2 : 1.5} />
+            <Icon size={22} strokeWidth={isActive(path) ? 2 : 1.5} />
             <span className={styles.tabLabel}>{label}</span>
           </button>
         ))}

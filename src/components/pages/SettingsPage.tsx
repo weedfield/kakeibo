@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../data/firebase';
 import { FundsSettings } from '../organisms/settings/FundsSettings';
@@ -11,8 +11,13 @@ import styles from '../organisms/settings/settings.module.scss';
 
 type Segment = 'funds' | 'methods' | 'categories' | 'budgets' | 'recurring' | 'presets';
 
+const SEGMENTS: Segment[] = ['funds', 'methods', 'categories', 'budgets', 'recurring', 'presets'];
+
 export function SettingsPage() {
-  const [segment, setSegment] = useState<Segment>('funds');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const segParam = searchParams.get('seg') as Segment | null;
+  const segment: Segment = segParam && SEGMENTS.includes(segParam) ? segParam : 'funds';
+  const setSegment = (v: Segment) => setSearchParams({ seg: v }, { replace: true });
 
   return (
     <div className={styles.page}>

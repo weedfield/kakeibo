@@ -6,11 +6,7 @@ import { formatYen, getCurrentMonthRange, getTodayString, generateId } from '../
 import type { Fund } from '../../core/types';
 import styles from './BalancePage.module.scss';
 
-interface BalancePageProps {
-  onNavigate: (tab: string) => void;
-}
-
-export function BalancePage(_: BalancePageProps) {
+export function BalancePage() {
   const { funds, transactions, budgets, categories, reload } = useAppData();
 
   const [reconcileFund, setReconcileFund] = useState<Fund | null>(null);
