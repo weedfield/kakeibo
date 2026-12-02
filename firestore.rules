@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 各ユーザーは自分の配下 (users/{uid}/**) のみ読み書き可能。
+    //
+    // この Firebase プロジェクトは複数アプリで共有している:
+    //   - 家計アプリ : users/{uid}/kakeibo_*        (funds / paymentMethods / categories / transactions / budgets / presets / recurringTxns)
+    //   - Maps アプリ: users/{uid}/spots, categories 等
+    // いずれも users/{uid} 名前空間に収まるため、この1ルールで横断的に保護される。
+    //
+    // ※ 注意: 共有プロジェクトのため、このルールをデプロイすると全アプリに適用される。
+    //   users/{uid} の外（トップレベルのコレクション等）を使うアプリがある場合は、
+    //   そのパス用の match を追加しないとアクセスできなくなる。デプロイ前に要確認。
+    match /users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // 上記にマッチしないパスは暗黙的にすべて拒否される（default deny）。
+  }
+}
